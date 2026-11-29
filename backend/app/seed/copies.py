@@ -49,11 +49,9 @@ def copy_public_templates(
         parent = templates.copy(copier, parent.id)
         parent_owner = copier
         copies.append(parent)
-    if len(copies) > 1:
-        templates.set_visibility(copiers[0], copies[0].id, TemplateVisibility.PRIVATE)
-    copies_to_hide: list[Template] = copies[1:-1]
-    for copier, copy in zip(copiers[1:-1], copies_to_hide, strict=True):
+    for copier, copy in zip(copiers[:-1], copies[:-1], strict=True):
         templates.set_visibility(copier, copy.id, TemplateVisibility.PRIVATE)
+    copies_to_hide: list[Template] = copies[1:-1]
     logger.info(
         "Copies : « %s » copié %d fois de suite, la première copie rendue privée, "
         "%d copie(s) intermédiaire(s) à masquer",

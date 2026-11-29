@@ -155,34 +155,16 @@ def list_lineages(
         listed,
         banned,
     ) in session.execute(statement):
+        removed: bool = not listed and removed_by_moderation
         lineages.setdefault(template_id, []).append(
-            _lineage_ancestor(
-                copied_name,
-                removed_by_moderation,
-                ancestor_id,
-                current_name,
-                owner_name,
-                listed=bool(listed),
-                banned=bool(banned),
+            LineageAncestor(
+                template_id=ancestor_id if listed else None,
+                name=None if removed else (current_name if listed else copied_name),
+                owner_name=None if removed or banned else owner_name,
+                removed_by_moderation=removed,
             )
         )
     return lineages
-
-
-def _lineage_ancestor(
-    copied_name: str,
-    removed_by_moderation: bool,
-    ancestor_id: uuid.UUID | None,
-    current_name: str | None,
-    owner_name: str | None,
-    listed: bool,
-    banned: bool,
-) -> LineageAncestor:
-    if listed:
-        return LineageAncestor(ancestor_id, current_name, None if banned else owner_name, False)
-    if removed_by_moderation:
-        return LineageAncestor(None, None, None, True)
-    return LineageAncestor(None, copied_name, None if banned else owner_name, False)
 
 
 def _removed_by_moderation() -> ColumnElement[bool]:
@@ -194,6 +176,8 @@ def _removed_by_moderation() -> ColumnElement[bool]:
 def lock_moderation_of_templates(
     session: Session, template_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, bool]:
+    if not template_ids:
+        return {}
     statement: Select[uuid.UUID, bool] = (
         select(Template.id, _removed_by_moderation())
         .where(Template.id.in_(template_ids))
@@ -202,7 +186,7 @@ def lock_moderation_of_templates(
     return {template_id: bool(removed) for template_id, removed in session.execute(statement)}
 
 
-def mark_ancestors_removed_by_moderation(session: Session, template_id: uuid.UUID) -> None:
+def _mark_ancestors_removed_by_moderation(session: Session, template_id: uuid.UUID) -> None:
     removed_by_moderation: ColumnElement[bool] = (
         select(_removed_by_moderation()).where(Template.id == template_id).scalar_subquery()
     )
@@ -328,6 +312,7 @@ def set_template_moderation(
             **({"featured_at": None} if moderation == TemplateModeration.HIDDEN else {}),
         )
     )
+    _mark_ancestors_removed_by_moderation(session, template_id)
 
 
 def mark_template_deleted(
@@ -343,6 +328,7 @@ def mark_template_deleted(
             updated_at=Template.updated_at,
         )
     )
+    _mark_ancestors_removed_by_moderation(session, template_id)
 
 
 def mark_template_restored(session: Session, template_id: uuid.UUID) -> None:
@@ -351,6 +337,7 @@ def mark_template_restored(session: Session, template_id: uuid.UUID) -> None:
         .where(Template.id == template_id)
         .values(deleted_at=None, deletion_reason=None, updated_at=Template.updated_at)
     )
+    _mark_ancestors_removed_by_moderation(session, template_id)
 
 
 def delete_template_permanently(session: Session, template_id: uuid.UUID) -> None:

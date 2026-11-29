@@ -7,6 +7,7 @@ from app.api.presenters.images import (
 )
 from app.models.image import Image, ImageStatus
 from app.models.template import Template
+from app.models.template_ancestor import TemplateAncestor
 from app.models.tile import Tile
 from app.models.user import User
 from app.schemas.moderation import (
@@ -26,6 +27,8 @@ from app.services.template_moderation import DeletedTemplate, ReviewedTemplate
 
 def template_response(template: Template, storage: ImageStorage) -> TemplateResponse:
     editor: User | None = template.active_editor(datetime.now(UTC))
+    parent: TemplateAncestor | None = template.ancestors[0] if template.ancestors else None
+    parent_removed: bool = parent is not None and parent.removed_by_moderation
     return TemplateResponse(
         id=template.id,
         name=template.name,
@@ -45,19 +48,9 @@ def template_response(template: Template, storage: ImageStorage) -> TemplateResp
         editing_by_name=None if editor is None else editor.display_name,
         editing_until=None if editor is None else template.editing_until,
         forks_allowed=template.forks_allowed,
-        copied_from=_copied_from(template),
-        copied_from_removed_by_moderation=_parent_removed_by_moderation(template),
+        copied_from=None if parent is None or parent_removed else parent.ancestor_name,
+        copied_from_removed_by_moderation=parent_removed,
     )
-
-
-def _parent_removed_by_moderation(template: Template) -> bool:
-    return bool(template.ancestors) and template.ancestors[0].removed_by_moderation
-
-
-def _copied_from(template: Template) -> str | None:
-    if not template.ancestors or _parent_removed_by_moderation(template):
-        return None
-    return template.ancestors[0].ancestor_name
 
 
 def official_template_summary_response(

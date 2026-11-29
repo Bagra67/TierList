@@ -106,7 +106,6 @@ class TemplateModerationService:
         template_repository.set_template_moderation(
             self._session, template.id, TemplateModeration.HIDDEN, reason
         )
-        template_repository.mark_ancestors_removed_by_moderation(self._session, template.id)
         self._record(super_admin, ModerationActionKind.HIDE, template, reason)
         self._session.commit()
         logger.info(
@@ -120,7 +119,6 @@ class TemplateModerationService:
         template_repository.set_template_moderation(
             self._session, template.id, TemplateModeration.NONE, None
         )
-        template_repository.mark_ancestors_removed_by_moderation(self._session, template.id)
         self._record(super_admin, ModerationActionKind.UNHIDE, template, reason)
         self._session.commit()
         logger.info(
@@ -134,7 +132,6 @@ class TemplateModerationService:
         template_repository.mark_template_deleted(
             self._session, template.id, datetime.now(UTC), reason
         )
-        template_repository.mark_ancestors_removed_by_moderation(self._session, template.id)
         self._record(super_admin, ModerationActionKind.DELETE, template, reason)
         self._session.commit()
         logger.info(
@@ -144,7 +141,6 @@ class TemplateModerationService:
     def restore(self, super_admin: User, template_id: uuid.UUID, reason: str) -> None:
         template: Template = self._get_deleted_template(template_id)
         template_repository.mark_template_restored(self._session, template.id)
-        template_repository.mark_ancestors_removed_by_moderation(self._session, template.id)
         self._record(super_admin, ModerationActionKind.RESTORE, template, reason)
         self._session.commit()
         logger.info(

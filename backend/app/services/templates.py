@@ -77,19 +77,14 @@ def _move[Positioned: (Tier, Tile)](
 def _ancestors_of_copy(
     source: Template, live_moderation: dict[uuid.UUID, bool]
 ) -> list[TemplateAncestor]:
-    chain: list[tuple[uuid.UUID | None, str, bool]] = [
-        (source.id, source.name, False),
-        *(
-            (
-                ancestor.ancestor_id,
-                ancestor.ancestor_name,
-                live_moderation.get(ancestor.ancestor_id, ancestor.removed_by_moderation)
-                if ancestor.ancestor_id is not None
-                else ancestor.removed_by_moderation,
-            )
-            for ancestor in source.ancestors
-        ),
-    ]
+    chain: list[tuple[uuid.UUID | None, str, bool]] = [(source.id, source.name, False)]
+    for ancestor in source.ancestors:
+        removed: bool = (
+            ancestor.removed_by_moderation
+            if ancestor.ancestor_id is None
+            else live_moderation.get(ancestor.ancestor_id, ancestor.removed_by_moderation)
+        )
+        chain.append((ancestor.ancestor_id, ancestor.ancestor_name, removed))
     if len(chain) > LINEAGE_MAX_ANCESTORS:
         chain = [*chain[: LINEAGE_MAX_ANCESTORS - 1], chain[-1]]
     return [
