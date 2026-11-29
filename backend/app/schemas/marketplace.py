@@ -19,14 +19,17 @@ class LineageAncestorResponse(BaseModel):
     """A template a copy comes from. `template_id` is set only while that template is listed,
     so it can be linked; `name` is its current name then, and the name it had when it was copied
     otherwise, from its parent up to the original; a long chain keeps only its nearest ancestors
-    and the original. `owner_name` is null once the template is erased or its owner's account
-    deleted, and while its owner is banned."""
+    and the original. `removed_by_moderation` is true while moderation hides or deletes that
+    template, and stays true after its erasure: `name` and `owner_name` are then null. `owner_name`
+    is also null once the template is erased or its owner's account deleted, and while its owner
+    is banned."""
 
     model_config = ConfigDict(from_attributes=True)
 
     template_id: uuid.UUID | None
-    name: str
+    name: str | None
     owner_name: str | None
+    removed_by_moderation: bool
 
 
 class PublicTemplateResponse(BaseModel):

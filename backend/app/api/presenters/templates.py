@@ -45,8 +45,19 @@ def template_response(template: Template, storage: ImageStorage) -> TemplateResp
         editing_by_name=None if editor is None else editor.display_name,
         editing_until=None if editor is None else template.editing_until,
         forks_allowed=template.forks_allowed,
-        copied_from=template.ancestors[0].ancestor_name if template.ancestors else None,
+        copied_from=_copied_from(template),
+        copied_from_removed_by_moderation=_parent_removed_by_moderation(template),
     )
+
+
+def _parent_removed_by_moderation(template: Template) -> bool:
+    return bool(template.ancestors) and template.ancestors[0].removed_by_moderation
+
+
+def _copied_from(template: Template) -> str | None:
+    if not template.ancestors or _parent_removed_by_moderation(template):
+        return None
+    return template.ancestors[0].ancestor_name
 
 
 def official_template_summary_response(

@@ -115,8 +115,9 @@ def get_listed_template_with_content(
 @dataclass(frozen=True)
 class LineageAncestor:
     template_id: uuid.UUID | None
-    name: str
+    name: str | None
     owner_name: str | None
+    removed_by_moderation: bool
 
 
 def list_lineages(
@@ -124,10 +125,11 @@ def list_lineages(
 ) -> dict[uuid.UUID, list[LineageAncestor]]:
     owner_is_banned: ColumnElement[bool] = _owner_is_banned(now)
     is_listed: ColumnElement[bool] = _listed_condition(owner_is_banned)
-    statement: Select[uuid.UUID, str, uuid.UUID, str, str, bool, bool] = (
+    statement: Select[uuid.UUID, str, bool, uuid.UUID, str, str, bool, bool] = (
         select(
             TemplateAncestor.template_id,
             TemplateAncestor.ancestor_name,
+            TemplateAncestor.removed_by_moderation,
             Template.id,
             Template.name,
             User.display_name,
@@ -146,6 +148,7 @@ def list_lineages(
     for (
         template_id,
         copied_name,
+        removed_by_moderation,
         ancestor_id,
         current_name,
         owner_name,
@@ -153,13 +156,51 @@ def list_lineages(
         banned,
     ) in session.execute(statement):
         lineages.setdefault(template_id, []).append(
-            LineageAncestor(
-                template_id=ancestor_id if listed else None,
-                name=current_name if listed else copied_name,
-                owner_name=None if banned else owner_name,
+            _lineage_ancestor(
+                copied_name,
+                removed_by_moderation,
+                ancestor_id,
+                current_name,
+                owner_name,
+                listed=bool(listed),
+                banned=bool(banned),
             )
         )
     return lineages
+
+
+def _lineage_ancestor(
+    copied_name: str,
+    removed_by_moderation: bool,
+    ancestor_id: uuid.UUID | None,
+    current_name: str | None,
+    owner_name: str | None,
+    listed: bool,
+    banned: bool,
+) -> LineageAncestor:
+    if listed:
+        return LineageAncestor(ancestor_id, current_name, None if banned else owner_name, False)
+    if removed_by_moderation:
+        return LineageAncestor(None, None, None, True)
+    return LineageAncestor(None, copied_name, None if banned else owner_name, False)
+
+
+def mark_ancestors_removed_by_moderation(session: Session, template_id: uuid.UUID) -> None:
+    removed_by_moderation: ColumnElement[bool] = (
+        select(
+            or_(
+                Template.moderation == TemplateModeration.HIDDEN,
+                Template.deletion_reason.is_not(None),
+            )
+        )
+        .where(Template.id == template_id)
+        .scalar_subquery()
+    )
+    session.execute(
+        update(TemplateAncestor)
+        .where(TemplateAncestor.ancestor_id == template_id)
+        .values(removed_by_moderation=removed_by_moderation)
+    )
 
 
 def _get_template_with_content(

@@ -75,15 +75,23 @@ def _move[Positioned: (Tier, Tile)](
 
 
 def _ancestors_of_copy(source: Template) -> list[TemplateAncestor]:
-    chain: list[tuple[uuid.UUID | None, str]] = [
-        (source.id, source.name),
-        *((ancestor.ancestor_id, ancestor.ancestor_name) for ancestor in source.ancestors),
+    chain: list[tuple[uuid.UUID | None, str, bool]] = [
+        (source.id, source.name, False),
+        *(
+            (ancestor.ancestor_id, ancestor.ancestor_name, ancestor.removed_by_moderation)
+            for ancestor in source.ancestors
+        ),
     ]
     if len(chain) > LINEAGE_MAX_ANCESTORS:
         chain = [*chain[: LINEAGE_MAX_ANCESTORS - 1], chain[-1]]
     return [
-        TemplateAncestor(depth=depth, ancestor_id=ancestor_id, ancestor_name=ancestor_name)
-        for depth, (ancestor_id, ancestor_name) in enumerate(chain, start=1)
+        TemplateAncestor(
+            depth=depth,
+            ancestor_id=ancestor_id,
+            ancestor_name=ancestor_name,
+            removed_by_moderation=removed_by_moderation,
+        )
+        for depth, (ancestor_id, ancestor_name, removed_by_moderation) in enumerate(chain, start=1)
     ]
 
 

@@ -133,7 +133,7 @@ def test_a_user_copies_a_public_template_into_a_private_template_of_their_own(
     assert body["visibility"] == "private"
     assert body["forks_allowed"] is False
     assert body["first_made_public_at"] is None
-    assert body["copied_from"] == "Food"
+    assert (body["copied_from"], body["copied_from_removed_by_moderation"]) == ("Food", False)
     assert body["tags"] == ["Apéro"]
     assert [tier["name"] for tier in body["tiers"]] == ["S", "A", "B", "C", "D", "E"]
     assert [tile["text"] for tile in body["tiles"]] == ["Tile 0", "Tile 1", "Tile 2", "Photo"]
@@ -235,8 +235,18 @@ def test_the_lineage_credits_every_ancestor_up_to_the_original(
     publish_with_copies(auth_client, db_session, carol_copy_id, carol, CAROL_EMAIL)
 
     assert lineage(auth_client, carol_copy_id) == [
-        {"template_id": bob_copy_id, "name": "Food", "owner_name": "bob"},
-        {"template_id": template_id, "name": "Food", "owner_name": "alice"},
+        {
+            "template_id": bob_copy_id,
+            "name": "Food",
+            "owner_name": "bob",
+            "removed_by_moderation": False,
+        },
+        {
+            "template_id": template_id,
+            "name": "Food",
+            "owner_name": "alice",
+            "removed_by_moderation": False,
+        },
     ]
     assert lineage(auth_client, template_id) == []
 
@@ -257,7 +267,7 @@ def test_an_ancestor_that_is_no_longer_listed_keeps_its_name_without_a_link(
     make_private(auth_client, template_id, alice)
 
     assert lineage(auth_client, bob_copy_id) == [
-        {"template_id": None, "name": "Food", "owner_name": "alice"}
+        {"template_id": None, "name": "Food", "owner_name": "alice", "removed_by_moderation": False}
     ]
 
 
@@ -300,8 +310,8 @@ def test_the_lineage_outlives_the_purge_and_the_deletion_of_the_owner_account(
     assert response.status_code == 204
     db_session.expire_all()
     assert lineage(auth_client, carol_copy_id) == [
-        {"template_id": None, "name": "Food", "owner_name": None},
-        {"template_id": None, "name": "Food", "owner_name": None},
+        {"template_id": None, "name": "Food", "owner_name": None, "removed_by_moderation": False},
+        {"template_id": None, "name": "Food", "owner_name": None, "removed_by_moderation": False},
     ]
 
 
@@ -320,7 +330,12 @@ def test_the_cards_name_the_template_a_copy_comes_from(
 
     copied_from: dict[str, JsonObject | None] = {card["id"]: card["copied_from"] for card in cards}
     assert copied_from == {
-        bob_copy_id: {"template_id": template_id, "name": "Food", "owner_name": "alice"},
+        bob_copy_id: {
+            "template_id": template_id,
+            "name": "Food",
+            "owner_name": "alice",
+            "removed_by_moderation": False,
+        },
         template_id: None,
     }
 
@@ -419,8 +434,141 @@ def test_the_lineage_hides_the_name_of_a_banned_owner(
     ban_account(db_session, ALICE_EMAIL)
 
     assert lineage(auth_client, bob_copy_id) == [
-        {"template_id": None, "name": "Food", "owner_name": None}
+        {"template_id": None, "name": "Food", "owner_name": None, "removed_by_moderation": False}
     ]
+
+
+REMOVED_ANCESTOR: JsonObject = {
+    "template_id": None,
+    "name": None,
+    "owner_name": None,
+    "removed_by_moderation": True,
+}
+
+
+def moderate(client: TestClient, template_id: str, action: str, nina: dict[str, str]) -> None:
+    response: Response = client.post(
+        f"/moderation/templates/{template_id}/{action}", json={"reason": "Insult"}, headers=nina
+    )
+    assert response.status_code == 204
+
+
+@pytest.fixture
+def nina(auth_client: TestClient, db_session: Session) -> dict[str, str]:
+    return register_super_admin(auth_client, db_session, "nina@example.com")
+
+
+@pytest.fixture
+def chain_of_copies(
+    auth_client: TestClient,
+    db_session: Session,
+    bob: dict[str, str],
+    carol: dict[str, str],
+    template_id: str,
+) -> tuple[str, str]:
+    bob_copy_id: str = copied_id(auth_client, template_id, bob)
+    publish_with_copies(auth_client, db_session, bob_copy_id, bob, BOB_EMAIL)
+    carol_copy_id: str = copied_id(auth_client, bob_copy_id, carol)
+    publish_with_copies(auth_client, db_session, carol_copy_id, carol, CAROL_EMAIL)
+    return bob_copy_id, carol_copy_id
+
+
+@pytest.mark.parametrize("action", ["hide", "delete"])
+def test_an_ancestor_removed_by_moderation_loses_its_name_everywhere(
+    auth_client: TestClient,
+    carol: dict[str, str],
+    nina: dict[str, str],
+    template_id: str,
+    chain_of_copies: tuple[str, str],
+    action: str,
+):
+    bob_copy_id, carol_copy_id = chain_of_copies
+
+    moderate(auth_client, bob_copy_id, action, nina)
+
+    assert lineage(auth_client, carol_copy_id) == [
+        REMOVED_ANCESTOR,
+        {
+            "template_id": template_id,
+            "name": "Food",
+            "owner_name": "alice",
+            "removed_by_moderation": False,
+        },
+    ]
+    cards: list[JsonObject] = auth_client.get(
+        "/marketplace/templates", params={"sort": "newest"}
+    ).json()["items"]
+    carol_card: JsonObject = next(card for card in cards if card["id"] == carol_copy_id)
+    assert carol_card["copied_from"] == REMOVED_ANCESTOR
+    editor: JsonObject = auth_client.get(f"/templates/{carol_copy_id}", headers=carol).json()
+    assert (editor["copied_from"], editor["copied_from_removed_by_moderation"]) == (None, True)
+
+
+@pytest.mark.parametrize(("action", "undo"), [("hide", "unhide"), ("delete", "restore")])
+def test_lifting_the_moderation_decision_brings_the_ancestor_name_back(
+    auth_client: TestClient,
+    carol: dict[str, str],
+    nina: dict[str, str],
+    chain_of_copies: tuple[str, str],
+    action: str,
+    undo: str,
+):
+    bob_copy_id, carol_copy_id = chain_of_copies
+    moderate(auth_client, bob_copy_id, action, nina)
+
+    moderate(auth_client, bob_copy_id, undo, nina)
+
+    assert lineage(auth_client, carol_copy_id)[0] == {
+        "template_id": bob_copy_id,
+        "name": "Food",
+        "owner_name": "bob",
+        "removed_by_moderation": False,
+    }
+    editor: JsonObject = auth_client.get(f"/templates/{carol_copy_id}", headers=carol).json()
+    assert (editor["copied_from"], editor["copied_from_removed_by_moderation"]) == ("Food", False)
+
+
+def test_unhiding_an_ancestor_also_deleted_by_moderation_keeps_its_name_hidden(
+    auth_client: TestClient, nina: dict[str, str], chain_of_copies: tuple[str, str]
+):
+    bob_copy_id, carol_copy_id = chain_of_copies
+    moderate(auth_client, bob_copy_id, "hide", nina)
+    moderate(auth_client, bob_copy_id, "delete", nina)
+
+    moderate(auth_client, bob_copy_id, "restore", nina)
+
+    assert lineage(auth_client, carol_copy_id)[0] == REMOVED_ANCESTOR
+
+
+def test_the_removal_of_an_ancestor_outlives_its_purge(
+    auth_client: TestClient,
+    db_session: Session,
+    nina: dict[str, str],
+    chain_of_copies: tuple[str, str],
+):
+    bob_copy_id, carol_copy_id = chain_of_copies
+    moderate(auth_client, bob_copy_id, "delete", nina)
+
+    moderate(auth_client, bob_copy_id, "purge", nina)
+
+    db_session.expire_all()
+    assert lineage(auth_client, carol_copy_id)[0] == REMOVED_ANCESTOR
+
+
+def test_a_copy_of_a_copy_keeps_the_removal_of_its_ancestors(
+    auth_client: TestClient,
+    db_session: Session,
+    nina: dict[str, str],
+    chain_of_copies: tuple[str, str],
+):
+    bob_copy_id, carol_copy_id = chain_of_copies
+    dave: dict[str, str] = register(auth_client, "dave@example.com")
+    moderate(auth_client, bob_copy_id, "hide", nina)
+
+    dave_copy_id: str = copied_id(auth_client, carol_copy_id, dave)
+
+    copied: list[TemplateAncestor] = stored_template(db_session, dave_copy_id).ancestors
+    assert [ancestor.removed_by_moderation for ancestor in copied] == [False, True, False]
 
 
 def test_a_long_lineage_keeps_the_nearest_ancestors_and_the_original(

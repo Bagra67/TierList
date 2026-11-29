@@ -10006,7 +10006,14 @@
             "title": "Template Id"
           },
           "name": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Name"
           },
           "owner_name": {
@@ -10019,16 +10026,21 @@
               }
             ],
             "title": "Owner Name"
+          },
+          "removed_by_moderation": {
+            "type": "boolean",
+            "title": "Removed By Moderation"
           }
         },
         "type": "object",
         "required": [
           "template_id",
           "name",
-          "owner_name"
+          "owner_name",
+          "removed_by_moderation"
         ],
         "title": "LineageAncestorResponse",
-        "description": "A template a copy comes from. `template_id` is set only while that template is listed,\nso it can be linked; `name` is its current name then, and the name it had when it was copied\notherwise, from its parent up to the original; a long chain keeps only its nearest ancestors\nand the original. `owner_name` is null once the template is erased or its owner's account\ndeleted, and while its owner is banned."
+        "description": "A template a copy comes from. `template_id` is set only while that template is listed,\nso it can be linked; `name` is its current name then, and the name it had when it was copied\notherwise, from its parent up to the original; a long chain keeps only its nearest ancestors\nand the original. `removed_by_moderation` is true while moderation hides or deletes that\ntemplate, and stays true after its erasure: `name` and `owner_name` are then null. `owner_name`\nis also null once the template is erased or its owner's account deleted, and while its owner\nis banned."
       },
       "LoginRequest": {
         "properties": {
@@ -11827,6 +11839,10 @@
               }
             ],
             "title": "Copied From"
+          },
+          "copied_from_removed_by_moderation": {
+            "type": "boolean",
+            "title": "Copied From Removed By Moderation"
           }
         },
         "type": "object",
@@ -11849,10 +11865,11 @@
           "editing_by_name",
           "editing_until",
           "forks_allowed",
-          "copied_from"
+          "copied_from",
+          "copied_from_removed_by_moderation"
         ],
         "title": "TemplateResponse",
-        "description": "A template with its tiers and its tiles sorted by position, and its tags in their order.\n`max_tiles` and `max_tags` are the maximum numbers of tiles and tags; `first_made_public_at` is\nkept when the template goes back to private. `official` is true for a template owned by the\nsite, edited by the super admins: `featured` is then true when it is in the TierList picks, and\n`editing_by_name` and `editing_until` name the super admin holding its edit lease, until when\n(both null when nobody holds it). `forks_allowed` is true when other accounts may copy it\nwhile it is public. `copied_from` is the name, when copied, of the template it was copied\nfrom, null when it is not a copy."
+        "description": "A template with its tiers and its tiles sorted by position, and its tags in their order.\n`max_tiles` and `max_tags` are the maximum numbers of tiles and tags; `first_made_public_at` is\nkept when the template goes back to private. `official` is true for a template owned by the\nsite, edited by the super admins: `featured` is then true when it is in the TierList picks, and\n`editing_by_name` and `editing_until` name the super admin holding its edit lease, until when\n(both null when nobody holds it). `forks_allowed` is true when other accounts may copy it\nwhile it is public. `copied_from` is the name, when copied, of the template it was copied\nfrom, null when it is not a copy. `copied_from_removed_by_moderation` is true while moderation\nhides or deletes that template, and after its erasure: `copied_from` is then null."
       },
       "TemplateSummaryResponse": {
         "properties": {

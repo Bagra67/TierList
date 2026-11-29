@@ -58,6 +58,7 @@ function makeTemplate(tiers: Tier[], name = 'Chips', tiles: Tile[] = []): Templa
     editing_until: null,
     forks_allowed: false,
     copied_from: null,
+    copied_from_removed_by_moderation: false,
     moderation: 'none',
     moderation_reason: null,
     visibility: 'private',

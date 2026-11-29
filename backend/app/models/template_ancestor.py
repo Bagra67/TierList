@@ -1,7 +1,7 @@
 import uuid
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import ForeignKey, String, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.constants.templates import TEMPLATE_NAME_MAX_LENGTH
@@ -22,6 +22,7 @@ class TemplateAncestor(Base):
         ForeignKey("templates.id", ondelete="SET NULL"), index=True
     )
     ancestor_name: Mapped[str] = mapped_column(String(TEMPLATE_NAME_MAX_LENGTH))
+    removed_by_moderation: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     template: Mapped[Template] = relationship(
         back_populates="ancestors", foreign_keys=[template_id]
