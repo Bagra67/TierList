@@ -74,11 +74,19 @@ def _move[Positioned: (Tier, Tile)](
     _renumber(items)
 
 
-def _ancestors_of_copy(source: Template) -> list[TemplateAncestor]:
+def _ancestors_of_copy(
+    source: Template, live_moderation: dict[uuid.UUID, bool]
+) -> list[TemplateAncestor]:
     chain: list[tuple[uuid.UUID | None, str, bool]] = [
         (source.id, source.name, False),
         *(
-            (ancestor.ancestor_id, ancestor.ancestor_name, ancestor.removed_by_moderation)
+            (
+                ancestor.ancestor_id,
+                ancestor.ancestor_name,
+                live_moderation.get(ancestor.ancestor_id, ancestor.removed_by_moderation)
+                if ancestor.ancestor_id is not None
+                else ancestor.removed_by_moderation,
+            )
             for ancestor in source.ancestors
         ),
     ]
@@ -211,6 +219,14 @@ class TemplateService:
         self._add(template)
         return template
 
+    def _lock_moderation_of_ancestors(self, source: Template) -> dict[uuid.UUID, bool]:
+        ancestor_ids: list[uuid.UUID] = [
+            ancestor.ancestor_id
+            for ancestor in source.ancestors
+            if ancestor.ancestor_id is not None
+        ]
+        return template_repository.lock_moderation_of_templates(self._session, ancestor_ids)
+
     def _add(self, template: Template) -> None:
         _refresh_search_text(template)
         template_repository.add_template(self._session, template)
@@ -242,7 +258,7 @@ class TemplateService:
                 )
                 for tag in source.tags
             ],
-            ancestors=_ancestors_of_copy(source),
+            ancestors=_ancestors_of_copy(source, self._lock_moderation_of_ancestors(source)),
         )
         self._add(copy)
         self._session.commit()

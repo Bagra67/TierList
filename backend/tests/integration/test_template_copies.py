@@ -571,6 +571,22 @@ def test_a_copy_of_a_copy_keeps_the_removal_of_its_ancestors(
     assert [ancestor.removed_by_moderation for ancestor in copied] == [False, True, False]
 
 
+def test_a_copy_reads_the_moderation_of_its_ancestors_from_the_templates(
+    auth_client: TestClient,
+    db_session: Session,
+    template_id: str,
+    chain_of_copies: tuple[str, str],
+):
+    _, carol_copy_id = chain_of_copies
+    dave: dict[str, str] = register(auth_client, "dave@example.com")
+    set_hidden(db_session, template_id)
+
+    dave_copy_id: str = copied_id(auth_client, carol_copy_id, dave)
+
+    copied: list[TemplateAncestor] = stored_template(db_session, dave_copy_id).ancestors
+    assert [ancestor.removed_by_moderation for ancestor in copied] == [False, False, True]
+
+
 def test_a_long_lineage_keeps_the_nearest_ancestors_and_the_original(
     auth_client: TestClient,
     db_session: Session,

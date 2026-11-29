@@ -185,16 +185,26 @@ def _lineage_ancestor(
     return LineageAncestor(None, copied_name, None if banned else owner_name, False)
 
 
+def _removed_by_moderation() -> ColumnElement[bool]:
+    return or_(
+        Template.moderation == TemplateModeration.HIDDEN, Template.deletion_reason.is_not(None)
+    )
+
+
+def lock_moderation_of_templates(
+    session: Session, template_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, bool]:
+    statement: Select[uuid.UUID, bool] = (
+        select(Template.id, _removed_by_moderation())
+        .where(Template.id.in_(template_ids))
+        .with_for_update(read=True)
+    )
+    return {template_id: bool(removed) for template_id, removed in session.execute(statement)}
+
+
 def mark_ancestors_removed_by_moderation(session: Session, template_id: uuid.UUID) -> None:
     removed_by_moderation: ColumnElement[bool] = (
-        select(
-            or_(
-                Template.moderation == TemplateModeration.HIDDEN,
-                Template.deletion_reason.is_not(None),
-            )
-        )
-        .where(Template.id == template_id)
-        .scalar_subquery()
+        select(_removed_by_moderation()).where(Template.id == template_id).scalar_subquery()
     )
     session.execute(
         update(TemplateAncestor)
