@@ -169,7 +169,8 @@ Ideas, to confirm when the feature is designed:
 - **Default tiers** (S, A, B, C, D, E) that can be **added**, **removed** and **configured**.
 - Templates are **private** or **public**. Public templates appear in the **marketplace**: search by **tags** and **keywords**, sort by **popularity**, **newest**, etc.
 - A template can be **liked** and added to **favorites**.
-- A template can be **forked** when its owner allows it. A fork **always credits its whole lineage** (fork of a fork… up to the original).
+- A template can be **forked** when its owner allows it. A fork **always credits its whole lineage** (fork of a fork… up to the original). An ancestor removed by moderation is credited without its name.
+- An account can create or copy a **limited number of templates per hour**.
 - When a public template is made private again or deleted, games **in progress** elsewhere can **finish**, but **no new game** can be started with it, even in a persisting room.
 
 ## 9. Social
