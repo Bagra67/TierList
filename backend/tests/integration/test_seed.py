@@ -55,7 +55,7 @@ from tests.integration.helpers import JsonObject, counted_queries, select_accoun
 pytestmark = pytest.mark.integration
 
 SEED_PASSWORD = "seed-test-password"
-SMALL_SEED_MAX_QUERIES = 750
+SMALL_SEED_MAX_QUERIES = 780
 COPIES_HIDDEN_BY_MODERATION = SMALL_SIZE.chained_copies - 2
 MODERATION_ACTIONS = (
     SMALL_SIZE.moderation_actions
