@@ -356,6 +356,27 @@ describe('TemplatesPage', () => {
     expect(screen.getByRole('heading', { name: 'Mes modèles' })).toBeInTheDocument();
   });
 
+  it('says when the account created too many templates in the last hour', async () => {
+    stubTemplatesBackend({
+      'GET /templates': listOf([]),
+      'POST /templates': () =>
+        errorResponse(429, 'template_creation_limit_reached', { params: { max_templates: 20 } }),
+    });
+    renderTemplatesPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Nouveau modèle' }));
+    const dialog: HTMLElement = screen.getByRole('dialog', { name: 'Nouveau modèle' });
+    fireEvent.change(within(dialog).getByLabelText('Nom'), { target: { value: 'Chips' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Créer' }));
+
+    expect(
+      await within(dialog).findByText(
+        "Vous avez créé 20 modèles dans l'heure : réessayez un peu plus tard.",
+      ),
+    ).toBeInTheDocument();
+    expect(dialog).toBeVisible();
+  });
+
   it('shows the field error when the name is blank', async () => {
     stubTemplatesBackend({
       'GET /templates': listOf([]),

@@ -90,10 +90,14 @@ export function TemplateEditorPage() {
           <div className="flex w-full flex-wrap items-start justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-1">
               <h1 className="text-2xl font-semibold">{template.name}</h1>
-              {template.copied_from !== null && (
-                <p className="text-sm text-muted-foreground">
-                  {t('templates.copiedFrom', { name: template.copied_from })}
-                </p>
+              {template.copied_from_removed_by_moderation ? (
+                <p className="text-sm text-muted-foreground">{t('templates.copiedFromRemoved')}</p>
+              ) : (
+                template.copied_from !== null && (
+                  <p className="text-sm text-muted-foreground">
+                    {t('templates.copiedFrom', { name: template.copied_from })}
+                  </p>
+                )
               )}
             </div>
             {playable && <CreateRoomButton templateId={template.id} templateName={template.name} />}

@@ -776,6 +776,7 @@ export const fr = {
   },
   templates: {
     copiedFrom: 'Copié depuis « {{name}} »',
+    copiedFromRemoved: 'Copié depuis un modèle retiré par la modération',
     forks: {
       label: 'Autoriser les copies de ce modèle',
       allowed:
@@ -1024,6 +1025,8 @@ export const fr = {
     copiedFromWithoutOwner: 'copié depuis <name>« {{name}} »</name>',
     itselfCopiedFrom: ', lui-même copié depuis <name>« {{name}} »</name> par {{owner}}',
     itselfCopiedFromWithoutOwner: ', lui-même copié depuis <name>« {{name}} »</name>',
+    copiedFromRemoved: 'copié depuis un modèle retiré par la modération',
+    itselfCopiedFromRemoved: ', lui-même copié depuis un modèle retiré par la modération',
   },
   favorites: {
     title: 'Mes favoris',

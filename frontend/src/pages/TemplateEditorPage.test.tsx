@@ -1807,5 +1807,17 @@ describe('TemplateEditorPage', () => {
 
       expect(await screen.findByText("Copié depuis « Chips de l'apéro »")).toBeInTheDocument();
     });
+
+    it('names no template when the one a copy comes from was removed by moderation', async () => {
+      stubBackend({
+        [`GET ${templateUrl}`]: () =>
+          Response.json({ ...chips, copied_from: null, copied_from_removed_by_moderation: true }),
+      });
+      renderEditor();
+
+      expect(
+        await screen.findByText('Copié depuis un modèle retiré par la modération'),
+      ).toBeInTheDocument();
+    });
   });
 });

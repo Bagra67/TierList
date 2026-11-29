@@ -392,6 +392,22 @@ describe('PublicTemplatePage', () => {
       );
     });
 
+    it('says when the account created too many templates in the last hour', async () => {
+      stubBackend({
+        [templateRoute]: () => Response.json(copyable),
+        [`GET ${copyRoute}`]: () => Response.json({ can_copy: true }),
+        [`POST ${copyRoute}`]: () =>
+          errorResponse(429, 'template_creation_limit_reached', { params: { max_templates: 20 } }),
+      });
+      renderPage(undefined, alice);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Copier dans mes modèles' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        "Vous avez créé 20 modèles dans l'heure : réessayez un peu plus tard.",
+      );
+    });
+
     it('shows no copy button to the owner', async () => {
       stubBackend({
         [templateRoute]: () => Response.json(copyable),
@@ -474,6 +490,33 @@ describe('PublicTemplatePage', () => {
         "copié depuis « Chips de l'apéro » par Noé, lui-même copié depuis « Snacks salés »",
       );
       expect(screen.queryByRole('link', { name: '« Snacks salés »' })).not.toBeInTheDocument();
+    });
+
+    it('credits an ancestor removed by moderation without its name', async () => {
+      stubBackend({
+        [templateRoute]: () =>
+          Response.json({
+            ...chips,
+            lineage: [
+              { template_id: null, name: null, owner_name: null, removed_by_moderation: true },
+              {
+                template_id: 'original-id',
+                name: 'Snacks salés',
+                owner_name: 'Noé',
+                removed_by_moderation: false,
+              },
+            ],
+          } satisfies PublicTemplate),
+      });
+      renderPage();
+
+      expect(await screen.findByText(/copié depuis/)).toHaveTextContent(
+        'copié depuis un modèle retiré par la modération, lui-même copié depuis « Snacks salés » par Noé',
+      );
+      expect(screen.getByRole('link', { name: '« Snacks salés »' })).toHaveAttribute(
+        'href',
+        '/marketplace/templates/original-id',
+      );
     });
   });
 });

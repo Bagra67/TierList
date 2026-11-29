@@ -764,6 +764,7 @@ export const en: Translation = {
   },
   templates: {
     copiedFrom: 'Copied from “{{name}}”',
+    copiedFromRemoved: 'Copied from a template removed by moderation',
     forks: {
       label: 'Allow copies of this template',
       allowed:
@@ -1010,6 +1011,8 @@ export const en: Translation = {
     copiedFromWithoutOwner: 'copied from <name>“{{name}}”</name>',
     itselfCopiedFrom: ', itself copied from <name>“{{name}}”</name> by {{owner}}',
     itselfCopiedFromWithoutOwner: ', itself copied from <name>“{{name}}”</name>',
+    copiedFromRemoved: 'copied from a template removed by moderation',
+    itselfCopiedFromRemoved: ', itself copied from a template removed by moderation',
   },
   favorites: {
     title: 'My favorites',
