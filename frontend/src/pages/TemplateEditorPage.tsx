@@ -1,4 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
 import { useEffect } from 'react';
 import { type UseTranslationResponse, useTranslation } from 'react-i18next';
 import { Link, type Params, useParams } from 'react-router';
@@ -30,6 +31,12 @@ import { PageContainer } from '../components/PageContainer';
 import { NotFoundPage } from './NotFoundPage';
 import { useDocumentTitle } from '../components/useDocumentTitle';
 
+function copiedFromText(t: TFunction, template: Template): string | null {
+  if (template.copied_from_removed_by_moderation) return t('templates.copiedFromRemoved');
+  if (template.copied_from === null) return null;
+  return t('templates.copiedFrom', { name: template.copied_from });
+}
+
 export function TemplateEditorPage() {
   const { templateId = '' }: Readonly<Params> = useParams();
   const {
@@ -44,6 +51,7 @@ export function TemplateEditorPage() {
   const lock: OfficialTemplateLock = useOfficialTemplateLock(templateId, official);
   const playable: boolean =
     template?.moderation !== 'hidden' && (!official || template?.visibility === 'public');
+  const copiedFrom: string | null = template ? copiedFromText(t, template) : null;
 
   useEffect(() => {
     function ignoreFileDropOutsideDropZones(event: DragEvent) {
@@ -90,15 +98,7 @@ export function TemplateEditorPage() {
           <div className="flex w-full flex-wrap items-start justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-1">
               <h1 className="text-2xl font-semibold">{template.name}</h1>
-              {template.copied_from_removed_by_moderation ? (
-                <p className="text-sm text-muted-foreground">{t('templates.copiedFromRemoved')}</p>
-              ) : (
-                template.copied_from !== null && (
-                  <p className="text-sm text-muted-foreground">
-                    {t('templates.copiedFrom', { name: template.copied_from })}
-                  </p>
-                )
-              )}
+              {copiedFrom !== null && <p className="text-sm text-muted-foreground">{copiedFrom}</p>}
             </div>
             {playable && <CreateRoomButton templateId={template.id} templateName={template.name} />}
           </div>
