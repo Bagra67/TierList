@@ -344,6 +344,13 @@ def delete_template_permanently(session: Session, template_id: uuid.UUID) -> Non
     session.execute(delete(Template).where(Template.id == template_id))
 
 
+def count_templates_created_since(session: Session, owner_id: uuid.UUID, since: datetime) -> int:
+    statement: Select[int] = select(func.count(Template.id)).where(
+        Template.owner_id == owner_id, Template.created_at >= since
+    )
+    return session.scalars(statement).one()
+
+
 def list_templates_deleted_by_moderation(session: Session, owner_id: uuid.UUID) -> list[Template]:
     statement: Select[Template] = (
         select(Template)

@@ -54,6 +54,7 @@ class Template(UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin, Base):
             "id",
             postgresql_where=text("deleted_at IS NOT NULL"),
         ),
+        Index("ix_templates_owner_id_created_at", "owner_id", "created_at"),
     )
 
     owner_id: Mapped[uuid.UUID] = mapped_column(

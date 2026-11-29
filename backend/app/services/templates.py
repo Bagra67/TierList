@@ -1,7 +1,7 @@
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TypedDict
 
 from pydantic import BaseModel, ConfigDict
@@ -29,6 +29,7 @@ from app.exceptions.templates import (
     LastTierError,
     OfficialTemplateLockedError,
     TagLimitReachedError,
+    TemplateCreationLimitReachedError,
     TemplateHasNoTilesError,
     TemplateHiddenError,
     TemplateNotFoundError,
@@ -197,6 +198,7 @@ class TemplateService:
         self._moderation_log = moderation_log or ModerationLogService(session, settings)
 
     def create(self, owner: User, name: str) -> Template:
+        self._check_creation_limit(owner)
         template: Template = self.add_new(owner, name)
         self._session.commit()
         logger.info("Template créé : template_id=%s owner_id=%s", template.id, owner.id)
@@ -222,12 +224,24 @@ class TemplateService:
         ]
         return template_repository.lock_moderation_of_templates(self._session, ancestor_ids)
 
+    def _check_creation_limit(self, owner: User) -> None:
+        """Two simultaneous creations can exceed the limit by one: it curbs abuse, it does not
+        count exactly."""
+        max_templates: int = self._settings.templates_created_per_hour_max
+        since: datetime = datetime.now(UTC) - timedelta(hours=1)
+        recent_templates: int = template_repository.count_templates_created_since(
+            self._session, owner.id, since
+        )
+        if recent_templates >= max_templates:
+            raise TemplateCreationLimitReachedError(max_templates)
+
     def _add(self, template: Template) -> None:
         _refresh_search_text(template)
         template_repository.add_template(self._session, template)
         self._session.flush()
 
     def copy(self, user: User, source_id: uuid.UUID) -> Template:
+        self._check_creation_limit(user)
         source: Template | None = template_repository.get_listed_template_with_content(
             self._session, source_id, datetime.now(UTC), for_share=True
         )

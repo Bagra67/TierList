@@ -55,6 +55,20 @@ def test_image_limits_must_be_positive(field_name: str, invalid_value: int) -> N
         make_settings(**{field_name: invalid_value})
 
 
+def test_an_account_creates_at_most_twenty_templates_per_hour_by_default(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("TEMPLATES_CREATED_PER_HOUR_MAX", raising=False)
+
+    assert make_settings().templates_created_per_hour_max == 20
+
+
+@pytest.mark.parametrize("invalid_value", [0, -1])
+def test_the_template_creation_limit_must_be_positive(invalid_value: int) -> None:
+    with pytest.raises(ValidationError):
+        make_settings(templates_created_per_hour_max=invalid_value)
+
+
 def test_image_storage_defaults_to_the_development_bucket_without_credentials() -> None:
     settings: Settings = make_settings()
 

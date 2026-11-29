@@ -44,6 +44,7 @@ class Settings(BaseSettings):
 
     deleted_template_retention_days: int = Field(default=30, gt=0)
     official_template_lock_seconds: int = Field(default=120, gt=0)
+    templates_created_per_hour_max: int = Field(default=20, gt=0)
 
     moderation_log_retention_days: int = Field(default=3 * 365, gt=0)
 

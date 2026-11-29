@@ -157,6 +157,25 @@ def test_a_user_cannot_copy_their_own_template(
     assert can_copy(auth_client, template_id, alice).json() == {"can_copy": False}
 
 
+def test_copies_count_in_the_templates_an_account_creates_per_hour(
+    auth_client: TestClient,
+    bob: dict[str, str],
+    template_id: str,
+    override_settings: Callable[..., None],
+):
+    override_settings(templates_created_per_hour_max=2)
+    created: Response = auth_client.post("/templates", json={"name": "Mine"}, headers=bob)
+    assert created.status_code == 201
+    copied_id(auth_client, template_id, bob)
+
+    refused: Response = copy(auth_client, template_id, bob)
+
+    assert refused.status_code == 429
+    body: JsonObject = refused.json()
+    assert body["code"] == ErrorCode.TEMPLATE_CREATION_LIMIT_REACHED
+    assert body["params"] == {"max_templates": 2}
+
+
 def test_copying_requires_an_account(auth_client: TestClient, template_id: str):
     assert auth_client.post(f"/marketplace/templates/{template_id}/copy").status_code == 401
 
