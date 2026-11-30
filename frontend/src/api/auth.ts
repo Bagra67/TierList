@@ -35,7 +35,6 @@ type RegisterRequest = Omit<components['schemas']['RegisterRequest'], 'language'
 export type LoginRequest = components['schemas']['LoginRequest'];
 export type User = components['schemas']['UserResponse'];
 export type DeleteAccountRequest = components['schemas']['DeleteAccountRequest'];
-export type AccountExport = components['schemas']['AccountExportResponse'];
 type ResetPasswordRequest = components['schemas']['ResetPasswordRequest'];
 
 interface GoogleSignInReturn {
@@ -85,8 +84,8 @@ export async function deleteAccount(body: DeleteAccountRequest): Promise<void> {
   setAccessToken(null);
 }
 
-async function exportAccountData(): Promise<AccountExport> {
-  return dataOrThrow(await apiClient.GET('/auth/me/export'));
+async function exportAccountData(): Promise<Blob> {
+  return dataOrThrow(await apiClient.GET('/auth/me/export', { parseAs: 'blob' }));
 }
 
 async function verifyEmail(token: string): Promise<void> {
