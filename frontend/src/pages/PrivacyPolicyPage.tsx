@@ -125,6 +125,7 @@ export function PrivacyPolicyPage() {
         <LegalList
           items={[
             t('privacy.rights.delete'),
+            t('privacy.rights.export'),
             t('privacy.rights.request', { email: LEGAL_CONTACT_EMAIL }),
           ]}
         />

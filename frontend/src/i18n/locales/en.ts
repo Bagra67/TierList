@@ -196,6 +196,8 @@ export const en: Translation = {
       title: 'Your rights',
       body: 'You can access your data, correct it, erase it, restrict its processing, object to this processing and ask for its portability.',
       delete: 'You can delete your account at any time from the settings panel.',
+      export:
+        'You can download a copy of your data as a JSON file from the settings panel: account, templates, rooms, games, images, likes, favorites, reports sent and bans.',
       request:
         'For any other request, write to {{email}}: you will get an answer within one month.',
       cnil: 'You can also lodge a complaint with the CNIL, the French data protection authority:',
@@ -750,6 +752,13 @@ export const en: Translation = {
       resend: 'Send the email again',
       resending: 'Sending…',
       resent: 'Email sent. Check your spam folder (at most one email per minute).',
+    },
+    export: {
+      download: 'Download my data',
+      downloading: 'Preparing the file…',
+      hint: 'A JSON file with all the data of your account: templates, rooms, games, images, likes, favorites and reports.',
+      downloaded: 'Data downloaded.',
+      filename: 'tierlist-data-{{date}}.json',
     },
     delete: {
       open: 'Delete my account',
