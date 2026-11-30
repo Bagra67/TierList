@@ -145,7 +145,7 @@ Open to visitors (no user dependency, like the public template page):
 | `GET /marketplace/featured`                                              | `200` `FeaturedTemplatesResponse`       | —                             |
 
 - `MarketplaceTemplateListResponse` is `{items, next_cursor}`. Each item (`MarketplaceTemplateResponse`) carries what a card shows (US-3.1):
-  - `id`, `name`, `owner_name`, `featured` (§2.12), `tags` (labels), `tile_count`, `like_count`, `copied_from` (the template a copy comes from, read for the whole page in one query, [templates guide](templates.md#212-copies));
+  - `id`, `name`, `owner_name`, `featured` (§2.12), `tags` (labels), `tile_count`, `like_count`, `copied_from` (the template a copy comes from, read for the whole page in one query, without its name when moderation removed it, [templates guide](templates.md#212-copies));
   - `preview_image_url` / `preview_image_removed`: the first tile's image, with `optional_image_url` and `is_image_removed`, so a removed image is never served ([images guide](images.md#29-moderation)); both are empty when the first tile has no image;
   - `tier_colors`: the colors of the tiers, top to bottom, for the preview of a template without a first image.
 - `q` takes at most 100 characters (`SEARCH_QUERY_MAX_LENGTH`) and 8 words (`SEARCH_QUERY_MAX_WORDS`, counted after normalization by an `AfterValidator`); `tag` at most 30 characters, normalized like the stored tags; `limit` from 1 to 24 (the visitor home asks for 3).
