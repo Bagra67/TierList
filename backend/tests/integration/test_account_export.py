@@ -22,11 +22,13 @@ from tests.integration.helpers import (
     create_room,
     create_template,
     delete_template,
+    join_room,
     place_current_in_first_tier,
     play_and_close,
     register,
     send_report,
     start_game,
+    stored_user,
 )
 
 pytestmark = pytest.mark.integration
@@ -47,10 +49,6 @@ def bob(auth_client: TestClient) -> dict[str, str]:
 
 def export(client: TestClient, headers: dict[str, str]) -> Response:
     return client.get("/auth/me/export", headers=headers)
-
-
-def stored_user(db_session: Session, email: str) -> User:
-    return db_session.scalars(select(User).where(User.email == email)).one()
 
 
 def end_export_cooldown(db_session: Session, email: str) -> None:
@@ -239,7 +237,7 @@ def test_the_export_contains_the_rooms_where_the_account_has_a_seat(
 ):
     template_id: str = create_template(auth_client, db_session, alice, tile_count=1)
     room: JsonObject = create_room(auth_client, alice, template_id)
-    assert auth_client.post(f"/rooms/{room['code']}/join", headers=bob).status_code == 200
+    assert join_room(auth_client, room["code"], bob).status_code == 200
 
     alice_rooms: list[JsonObject] = export(auth_client, alice).json()["rooms"]
     bob_rooms: list[JsonObject] = export(auth_client, bob).json()["rooms"]
@@ -255,7 +253,7 @@ def test_the_export_contains_only_the_own_placements_of_a_closed_game(
 ):
     template_id: str = create_template(auth_client, db_session, alice, tile_count=1)
     room: JsonObject = create_room(auth_client, alice, template_id)
-    assert auth_client.post(f"/rooms/{room['code']}/join", headers=bob).status_code == 200
+    assert join_room(auth_client, room["code"], bob).status_code == 200
     token: str = play_a_game(auth_client, alice, [bob], room)
 
     response: Response = export(auth_client, bob)
@@ -309,7 +307,7 @@ def test_the_number_of_queries_does_not_grow_with_the_templates_and_games(
 ):
     template_id: str = create_template(auth_client, db_session, alice, tile_count=2)
     room: JsonObject = create_room(auth_client, alice, template_id)
-    assert auth_client.post(f"/rooms/{room['code']}/join", headers=bob).status_code == 200
+    assert join_room(auth_client, room["code"], bob).status_code == 200
     counts: list[int] = []
     for _ in range(3):
         create_template(auth_client, db_session, alice, tile_count=2)

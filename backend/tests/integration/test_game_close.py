@@ -12,7 +12,6 @@ from app.models.enums import PlacementPhase
 from app.models.game import Game
 from app.models.game_player import GamePlayer
 from app.models.placement import Placement
-from app.models.user import User
 from tests.integration.helpers import (
     PASSWORD,
     JsonObject,
@@ -23,6 +22,7 @@ from tests.integration.helpers import (
     play_and_close,
     register,
     start_game,
+    stored_user,
 )
 
 pytestmark = pytest.mark.integration
@@ -50,10 +50,6 @@ def stored_game(db_session: Session) -> Game:
     game: Game = db_session.scalars(select(Game)).one()
     db_session.refresh(game)
     return game
-
-
-def user_id(db_session: Session, email: str) -> uuid.UUID:
-    return db_session.scalars(select(User.id).where(User.email == email)).one()
 
 
 def players(db_session: Session) -> list[tuple[str, uuid.UUID | None]]:
@@ -87,8 +83,8 @@ def test_closing_freezes_every_player_and_their_placements(
 ):
     assert players(db_session) == [
         ("Lou", None),
-        ("alice", user_id(db_session, "alice@example.com")),
-        ("bob", user_id(db_session, "bob@example.com")),
+        ("alice", stored_user(db_session, "alice@example.com").id),
+        ("bob", stored_user(db_session, "bob@example.com").id),
     ]
     game: Game = stored_game(db_session)
     assert game.placements
@@ -210,7 +206,7 @@ def test_an_account_plays_a_game_once_but_guests_can_be_several(
     db_session: Session, closed_game: JsonObject
 ):
     game: Game = stored_game(db_session)
-    alice_id: uuid.UUID = user_id(db_session, "alice@example.com")
+    alice_id: uuid.UUID = stored_user(db_session, "alice@example.com").id
 
     with pytest.raises(IntegrityError), db_session.begin_nested():
         db_session.add(GamePlayer(game_id=game.id, user_id=alice_id, display_name="alice"))

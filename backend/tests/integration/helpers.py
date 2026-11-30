@@ -63,20 +63,24 @@ def register(client: TestClient, email: str) -> dict[str, str]:
 
 def register_super_admin(client: TestClient, db_session: Session, email: str) -> dict[str, str]:
     headers: dict[str, str] = register(client, email)
-    user: User = db_session.scalars(select(User).where(User.email == email)).one()
+    user: User = stored_user(db_session, email)
     user.role = UserRole.SUPER_ADMIN
     db_session.flush()
     return headers
 
 
+def stored_user(db_session: Session, email: str) -> User:
+    return db_session.scalars(select(User).where(User.email == email)).one()
+
+
 def confirm_email(db_session: Session, email: str) -> None:
-    user: User = db_session.scalars(select(User).where(User.email == email)).one()
+    user: User = stored_user(db_session, email)
     user.email_verified_at = datetime.now(UTC)
     db_session.flush()
 
 
 def ban_account(db_session: Session, email: str) -> None:
-    user: User = db_session.scalars(select(User).where(User.email == email)).one()
+    user: User = stored_user(db_session, email)
     db_session.add(AccountBan(user_id=user.id, actor_name="Nina", reason="Spam"))
     db_session.flush()
 
@@ -200,6 +204,10 @@ def create_room(client: TestClient, headers: dict[str, str], template_id: str) -
     response: Response = client.post("/rooms", json={"template_id": template_id}, headers=headers)
     assert response.status_code == 201
     return response.json()
+
+
+def join_room(client: TestClient, code: str, headers: dict[str, str]) -> Response:
+    return client.post(f"/rooms/{code}/join", headers=headers)
 
 
 def mark_game_in_progress(db_session: Session, code: str) -> None:
