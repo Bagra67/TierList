@@ -49,7 +49,7 @@ Then:
 2. set the date of the page (`PRIVACY_POLICY_UPDATED_AT`, `TERMS_UPDATED_AT` or `LEGAL_NOTICE_UPDATED_AT`) to the date of the change;
 3. for a significant change, tell the users in the application, as the policy and the terms promise.
 
-The in-app data export (#202) will have to be added to the "Your rights" section of the policy once it is built.
+The "Your rights" section mentions the in-app data export ([authentication guide](authentication.md#account-data-export)). When a change adds personal data, check both the policy and the export (AGENTS.md §51).
 
 ## 3. Tests
 

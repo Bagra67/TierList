@@ -22,7 +22,7 @@ Manual steps left to do: configuration, checks in a browser, merges and decision
 - [ ] Database backups: the `backup-*` environments run every night; try a restore on staging ([backups](docs/technical/deployment.md#8-backups), #162).
 - [x] Privacy policy: public `/privacy` page, linked from the footer and the settings panel ([legal pages](docs/technical/legal-pages.md), #200).
 - [x] Terms of use: public `/terms` page (#201).
-- [ ] In-app export of the account data (#202).
+- [x] In-app export of the account data: "Télécharger mes données" in the settings panel ([authentication guide](docs/technical/authentication.md#account-data-export), #202).
 - [x] Tile images ([images guide](docs/technical/images.md#27-storage-and-serving)), once #81 is built: Scaleway Object Storage, one bucket per environment with public read, the `IMAGE_*` settings in the GitHub environments (each image is uploaded with the `public-read` ACL, [Scaleway](docs/technical/deployment.md#54-scaleway-163)).
 - [ ] Later, a CDN in front of the images, able to **purge one URL** (needed to hide an image).
 
