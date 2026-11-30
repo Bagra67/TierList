@@ -1,6 +1,6 @@
 ---
 name: i18n-docs-reviewer
-description: Checks a TierList diff against the project rules that no linter enforces: translated UI texts and error codes, bilingual READMEs, testing guide, privacy policy, seed data, comments. Use before marking a PR ready, or when asked to review translations or documentation. Read-only.
+description: Checks a TierList diff against the project rules that no linter enforces: translated UI texts and error codes, bilingual READMEs, testing guide, privacy policy, account data export, seed data, comments. Use before marking a PR ready, or when asked to review translations or documentation. Read-only.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -49,6 +49,14 @@ base you were given) and read every changed file in full.
 - If the change touches personal data, a retention period, a provider, a cookie or a storage key, or
   what other users can see: `privacy.*` changed in every locale and `PRIVACY_POLICY_UPDATED_AT`
   (`frontend/src/constants/legal.ts`) is set to the date of the change.
+
+### Account data export (§51)
+
+- If the change adds or changes personal data (an account field, a kind of content, a link between
+  an account and a game or a room): `backend/app/services/account_export.py`,
+  `app/schemas/account_export.py`, `app/api/presenters/account_export.py` and
+  `tests/integration/test_account_export.py` cover it, without a password hash, a token, nor the
+  email or name of another account.
 
 ### Seed data (§28)
 
