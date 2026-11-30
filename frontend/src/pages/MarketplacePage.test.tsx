@@ -300,4 +300,16 @@ describe('MarketplacePage', () => {
     );
     expect(screen.getByText(/copié depuis/)).toHaveTextContent('copié depuis « Chips » par Noé');
   });
+
+  it('names no template on a card copied from a template removed by moderation', async () => {
+    const copy = marketplaceCard('5d0c2a8e-1f3b-4c7a-9e21-3a4b5c6d7e03', 'Chips du monde', {
+      copied_from: { template_id: null, name: null, owner_name: null, removed_by_moderation: true },
+    });
+    stubMarketplace(() => ({ items: [copy], next_cursor: null }));
+    renderPage();
+
+    expect(
+      await screen.findByText('copié depuis un modèle retiré par la modération'),
+    ).toBeInTheDocument();
+  });
 });
