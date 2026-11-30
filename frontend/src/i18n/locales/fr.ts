@@ -201,6 +201,8 @@ export const fr = {
       title: 'Vos droits',
       body: 'Vous pouvez accéder à vos données, les rectifier, les effacer, limiter leur traitement, vous opposer à ce traitement et demander leur portabilité.',
       delete: 'Vous pouvez supprimer votre compte à tout moment depuis le panneau de paramètres.',
+      export:
+        'Vous pouvez télécharger une copie de vos données (compte, modèles, salles et parties) au format JSON depuis le panneau de paramètres.',
       request:
         'Pour toute autre demande, écrivez à {{email}} : une réponse vous sera apportée sous un mois.',
       cnil: 'Vous pouvez aussi adresser une réclamation à la CNIL :',
@@ -762,6 +764,13 @@ export const fr = {
       resending: 'Envoi…',
       resent:
         'E-mail envoyé. Pensez à vérifier vos courriers indésirables (un envoi par minute au plus).',
+    },
+    export: {
+      download: 'Télécharger mes données',
+      downloading: 'Préparation du fichier…',
+      hint: 'Un fichier JSON avec votre compte, vos modèles, vos salles et vos parties.',
+      downloaded: 'Données téléchargées.',
+      filename: 'tierlist-donnees-{{date}}.json',
     },
     delete: {
       open: 'Supprimer mon compte',
@@ -1334,6 +1343,8 @@ export const fr = {
       reauthentication_required: 'Reconnectez-vous avec Google pour confirmer la suppression',
       invalid_token: 'Ce lien est invalide ou a expiré.',
       email_not_verified: "Confirmez d'abord votre adresse e-mail.",
+      account_export_too_soon:
+        "Vos données viennent d'être téléchargées. Vous pourrez recommencer à {{retry_at, datetime(timeStyle: short)}}.",
       template_not_found: 'Ce modèle est introuvable.',
       template_has_no_tiles: 'Ajoutez au moins une tuile à ce modèle pour jouer avec.',
       template_hidden:

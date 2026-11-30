@@ -196,6 +196,8 @@ export const en: Translation = {
       title: 'Your rights',
       body: 'You can access your data, correct it, erase it, restrict its processing, object to this processing and ask for its portability.',
       delete: 'You can delete your account at any time from the settings panel.',
+      export:
+        'You can download a copy of your data (account, templates, rooms and games) as a JSON file from the settings panel.',
       request:
         'For any other request, write to {{email}}: you will get an answer within one month.',
       cnil: 'You can also lodge a complaint with the CNIL, the French data protection authority:',
@@ -750,6 +752,13 @@ export const en: Translation = {
       resend: 'Send the email again',
       resending: 'Sending…',
       resent: 'Email sent. Check your spam folder (at most one email per minute).',
+    },
+    export: {
+      download: 'Download my data',
+      downloading: 'Preparing the file…',
+      hint: 'A JSON file with your account, your templates, your rooms and your games.',
+      downloaded: 'Data downloaded.',
+      filename: 'tierlist-data-{{date}}.json',
     },
     delete: {
       open: 'Delete my account',
@@ -1315,6 +1324,8 @@ export const en: Translation = {
       reauthentication_required: 'Sign in again with Google to confirm the deletion',
       invalid_token: 'This link is invalid or has expired.',
       email_not_verified: 'Confirm your email address first.',
+      account_export_too_soon:
+        'Your data was just downloaded. You can download it again at {{retry_at, datetime(timeStyle: short)}}.',
       template_not_found: 'This template could not be found.',
       template_has_no_tiles: 'Add at least one tile to this template to play with it.',
       template_hidden: 'This template is hidden by the moderation: no game can start with it.',

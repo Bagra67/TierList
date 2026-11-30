@@ -7,7 +7,13 @@ import App from '../App';
 import { changeLanguage } from '../i18n';
 import { DARK_CLASS } from '../constants/theme';
 import { renderWithQueryClient } from '../test/renderWithQueryClient';
-import { signedInSession, stubBackend, unauthorized } from '../test/stubBackend';
+import {
+  alice,
+  errorResponse,
+  signedInSession,
+  stubBackend,
+  unauthorized,
+} from '../test/stubBackend';
 
 function CurrentSearch() {
   const { search } = useLocation();
@@ -89,6 +95,46 @@ describe('SettingsPanel', () => {
     expect(
       within(panel).queryByRole('button', { name: 'Supprimer mon compte' }),
     ).not.toBeInTheDocument();
+    expect(
+      within(panel).queryByRole('button', { name: 'Télécharger mes données' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('downloads the data of the account as a dated JSON file', async () => {
+    stubBackend({
+      ...signedInSession,
+      'GET /auth/me/export': () => Response.json({ account: { email: alice.email } }),
+    });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    renderAppAt('/');
+    await screen.findByRole('heading', { level: 1, name: 'Prêt pour une partie, Alice ?' });
+    const panel: HTMLElement = await openPanel();
+
+    fireEvent.click(within(panel).getByRole('button', { name: 'Télécharger mes données' }));
+
+    expect(await within(panel).findByRole('status')).toHaveTextContent('Données téléchargées.');
+    const link: HTMLAnchorElement = click.mock.contexts[0] as HTMLAnchorElement;
+    expect(link.download).toMatch(/^tierlist-donnees-\d{4}-\d{2}-\d{2}\.json$/);
+    click.mockRestore();
+  });
+
+  it('says when the data can be downloaded again after a recent download', async () => {
+    stubBackend({
+      ...signedInSession,
+      'GET /auth/me/export': () =>
+        errorResponse(429, 'account_export_too_soon', {
+          params: { retry_at: '2026-11-30T18:43:00Z' },
+        }),
+    });
+    renderAppAt('/');
+    await screen.findByRole('heading', { level: 1, name: 'Prêt pour une partie, Alice ?' });
+    const panel: HTMLElement = await openPanel();
+
+    fireEvent.click(within(panel).getByRole('button', { name: 'Télécharger mes données' }));
+
+    expect(await within(panel).findByRole('alert')).toHaveTextContent(
+      /^Vos données viennent d'être téléchargées. Vous pourrez recommencer à \d{2}:\d{2}\.$/,
+    );
   });
 
   it('deletes the account from the panel, then closes it on the login page', async () => {

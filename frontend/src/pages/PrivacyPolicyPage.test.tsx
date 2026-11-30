@@ -67,6 +67,14 @@ describe('PrivacyPolicyPage', () => {
     expect(screen.getByText(/^Signalements : le temps de les traiter/)).toBeInTheDocument();
   });
 
+  it('says the data can be downloaded from the settings panel', async () => {
+    renderPrivacyPage();
+
+    expect(
+      await screen.findByText(/^Vous pouvez télécharger une copie de vos données/),
+    ).toBeInTheDocument();
+  });
+
   it('describes the cookie of a report without an account', async () => {
     renderPrivacyPage();
 
