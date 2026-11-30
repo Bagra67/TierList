@@ -164,12 +164,12 @@ Backend integration tests need the database, and SeaweedFS for the image storage
 
 `.github/workflows/ci.yml` runs on every pull request (including stacked PRs based on another work branch) and every push to `develop` and `main` (how the workflows chain, speed choices and how to keep the CI fast: [docs/technical/ci.md](docs/technical/ci.md)):
 
-| Job          | Steps                                                                                                                                                                                     |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Backend**  | `uv sync --locked`, Ruff (lint + format), Pyright, pytest with coverage against a PostgreSQL 18 service and the SeaweedFS of `compose.yaml`, on Python 3.15 (that of the production pods) |
-| **Frontend** | `pnpm install --frozen-lockfile`, ESLint, Prettier, `tsc`, knip, Vitest with coverage, production build                                                                                   |
-| **Secrets**  | gitleaks on every commit of the PR (or of the push)                                                                                                                                       |
-| **E2E**      | one job per browser (Chromium, Firefox, WebKit): PostgreSQL, Mailpit and SeaweedFS, frontend build, Playwright tests `pnpm test:e2e --project=<browser>`                                  |
+| Job          | Steps                                                                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Backend**  | `uv sync --locked`, Ruff (lint + format), Pyright, pytest with coverage against a PostgreSQL 18 service and the SeaweedFS of `compose.yaml`, on Python 3.15 (that of the production pods)                 |
+| **Frontend** | `pnpm install --frozen-lockfile`, ESLint, Prettier, `tsc`, knip, Vitest with coverage, production build                                                                                                   |
+| **Secrets**  | gitleaks on every commit of the PR (or of the push)                                                                                                                                                       |
+| **E2E**      | one job per browser (Chromium, Firefox, WebKit): PostgreSQL, Mailpit and SeaweedFS, frontend build, Playwright tests `pnpm test:e2e --project=<browser>`; the `E2E` job sums them up (the required check) |
 
 `.github/workflows/docs.yml` runs the **Docs** job on the same events: every README (and the CHANGELOG) has its English and French versions with their language switcher and, on a PR, both versions change together. The other docs are English-only. For a justified exception (e.g. a typo fixed in one language of a README), add the `skip-docs-sync` label to the PR and explain why. See [docs/technical/testing.md](docs/technical/testing.md#5-ci-script-tests-githubscripts).
 
