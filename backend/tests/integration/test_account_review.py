@@ -22,6 +22,7 @@ from tests.integration.helpers import (
     create_template,
     register,
     register_super_admin,
+    stored_user,
 )
 
 pytestmark = pytest.mark.integration
@@ -43,10 +44,6 @@ def alice(auth_client: TestClient) -> dict[str, str]:
 @pytest.fixture
 def bob(auth_client: TestClient) -> dict[str, str]:
     return register(auth_client, "bob@example.com")
-
-
-def account(db_session: Session, email: str) -> User:
-    return db_session.scalars(select(User).where(User.email == email)).one()
 
 
 def add_image(
@@ -138,7 +135,7 @@ def test_the_account_page_shows_its_details_and_its_templates(
     nina: dict[str, str],
     alice: dict[str, str],
 ):
-    alice_account: User = account(db_session, "alice@example.com")
+    alice_account: User = stored_user(db_session, "alice@example.com")
     template_id: str = create_template(auth_client, db_session, alice)
     deleted: Template = Template(
         owner_id=alice_account.id, name="Old", deleted_at=datetime.now(UTC)
@@ -180,11 +177,13 @@ def test_hiding_all_the_images_hides_each_visible_one_with_its_log_entry(
     alice: dict[str, str],
     bob: dict[str, str],
 ):
-    alice_account: User = account(db_session, "alice@example.com")
+    alice_account: User = stored_user(db_session, "alice@example.com")
     visible: list[Image] = [add_image(db_session, stored_images, alice_account) for _ in range(2)]
     add_image(db_session, stored_images, alice_account, ImageStatus.HIDDEN)
     add_image(db_session, stored_images, alice_account, ImageStatus.DELETED)
-    bob_image: Image = add_image(db_session, stored_images, account(db_session, "bob@example.com"))
+    bob_image: Image = add_image(
+        db_session, stored_images, stored_user(db_session, "bob@example.com")
+    )
 
     response: Response = auth_client.post(
         f"/moderation/accounts/{alice_account.id}/hide-images",
@@ -221,7 +220,7 @@ def test_hiding_all_the_images_works_by_batches_until_none_is_left(
     nina: dict[str, str],
     alice: dict[str, str],
 ):
-    alice_account: User = account(db_session, "alice@example.com")
+    alice_account: User = stored_user(db_session, "alice@example.com")
     visible: list[Image] = [add_image(db_session, stored_images, alice_account) for _ in range(2)]
     monkeypatch.setattr(account_review_module, "HIDE_ALL_IMAGES_BATCH_SIZE", 1)
 
@@ -245,7 +244,7 @@ def test_hiding_the_images_of_an_account_already_being_hidden_is_refused(
     nina: dict[str, str],
     alice: dict[str, str],
 ):
-    alice_account: User = account(db_session, "alice@example.com")
+    alice_account: User = stored_user(db_session, "alice@example.com")
     visible: Image = add_image(db_session, stored_images, alice_account)
 
     with image_hiding_guard.hold(alice_account.id):
@@ -269,7 +268,7 @@ def test_hiding_all_the_images_skips_an_image_purged_meanwhile(
     nina: dict[str, str],
     alice: dict[str, str],
 ):
-    alice_account: User = account(db_session, "alice@example.com")
+    alice_account: User = stored_user(db_session, "alice@example.com")
     visible: Image = add_image(db_session, stored_images, alice_account)
     monkeypatch.setattr(
         image_repository,
@@ -310,9 +309,9 @@ def test_the_recent_uploads_can_show_one_author_with_its_id(
     alice: dict[str, str],
     bob: dict[str, str],
 ):
-    alice_account: User = account(db_session, "alice@example.com")
+    alice_account: User = stored_user(db_session, "alice@example.com")
     alice_image: Image = add_image(db_session, stored_images, alice_account)
-    add_image(db_session, stored_images, account(db_session, "bob@example.com"))
+    add_image(db_session, stored_images, stored_user(db_session, "bob@example.com"))
 
     response: Response = auth_client.get(
         "/moderation/images", params={"owner_id": str(alice_account.id)}, headers=nina
@@ -330,14 +329,14 @@ def test_the_log_can_show_the_decisions_about_an_account_and_its_content(
     alice: dict[str, str],
     bob: dict[str, str],
 ):
-    nina_account: User = account(db_session, "nina@example.com")
-    alice_account: User = account(db_session, "alice@example.com")
+    nina_account: User = stored_user(db_session, "nina@example.com")
+    alice_account: User = stored_user(db_session, "alice@example.com")
     template_id: str = create_template(auth_client, db_session, alice)
     image: Image = add_image(db_session, stored_images, alice_account)
     log_entry(db_session, nina_account, alice_account.id, "a")
     log_entry(db_session, nina_account, uuid.UUID(template_id), "bb")
     log_entry(db_session, nina_account, image.id, "ccc")
-    log_entry(db_session, nina_account, account(db_session, "bob@example.com").id, "dddd")
+    log_entry(db_session, nina_account, stored_user(db_session, "bob@example.com").id, "dddd")
     log_entry(db_session, nina_account, None, "eeeee")
 
     response: Response = auth_client.get(

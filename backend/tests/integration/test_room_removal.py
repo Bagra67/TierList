@@ -17,6 +17,7 @@ from tests.integration.helpers import (
     JsonObject,
     create_room,
     create_template,
+    join_room,
     mark_game_in_progress,
     register,
 )
@@ -38,10 +39,6 @@ def bob(auth_client: TestClient) -> dict[str, str]:
 def alice_room(auth_client: TestClient, db_session: Session, alice: dict[str, str]) -> JsonObject:
     template_id: str = create_template(auth_client, db_session, alice)
     return create_room(auth_client, alice, template_id)
-
-
-def join(client: TestClient, code: str, headers: dict[str, str]) -> Response:
-    return client.post(f"/rooms/{code}/join", headers=headers)
 
 
 def join_as_guest(client: TestClient, code: str, nickname: str) -> Response:
@@ -74,7 +71,7 @@ def test_the_admin_removes_a_player(
     room_events: RecordingRoomEventPublisher,
 ):
     code: str = alice_room["code"]
-    joined: JsonObject = join(auth_client, code, bob).json()
+    joined: JsonObject = join_room(auth_client, code, bob).json()
     bob_id: str = seat_id(joined, "bob")
 
     response: Response = remove(auth_client, code, bob_id, alice)
@@ -114,7 +111,7 @@ def test_the_removed_participant_is_disconnected_before_the_room_is_told(
     room_events: RecordingRoomEventPublisher,
 ):
     code: str = alice_room["code"]
-    bob_id: str = seat_id(join(auth_client, code, bob).json(), "bob")
+    bob_id: str = seat_id(join_room(auth_client, code, bob).json(), "bob")
     publisher: CallOrderRecordingPublisher = CallOrderRecordingPublisher()
     api_app.dependency_overrides[get_room_event_publisher] = lambda: publisher
 
@@ -127,10 +124,10 @@ def test_a_removed_player_can_join_again(
     auth_client: TestClient, alice: dict[str, str], bob: dict[str, str], alice_room: JsonObject
 ):
     code: str = alice_room["code"]
-    bob_id: str = seat_id(join(auth_client, code, bob).json(), "bob")
+    bob_id: str = seat_id(join_room(auth_client, code, bob).json(), "bob")
     remove(auth_client, code, bob_id, alice)
 
-    response: Response = join(auth_client, code, bob)
+    response: Response = join_room(auth_client, code, bob)
 
     assert response.status_code == 200
     assert display_names(response.json()) == ["alice", "bob"]
@@ -160,7 +157,7 @@ def test_the_admin_removes_a_participant_during_a_game(
     alice_room: JsonObject,
 ):
     code: str = alice_room["code"]
-    bob_id: str = seat_id(join(auth_client, code, bob).json(), "bob")
+    bob_id: str = seat_id(join_room(auth_client, code, bob).json(), "bob")
     mark_game_in_progress(db_session, code)
 
     response: Response = remove(auth_client, code, bob_id, alice)
@@ -173,7 +170,7 @@ def test_a_player_cannot_remove_anyone(
     auth_client: TestClient, alice: dict[str, str], bob: dict[str, str], alice_room: JsonObject
 ):
     code: str = alice_room["code"]
-    joined: JsonObject = join(auth_client, code, bob).json()
+    joined: JsonObject = join_room(auth_client, code, bob).json()
 
     response: Response = remove(auth_client, code, seat_id(joined, "alice"), bob)
 
@@ -231,7 +228,7 @@ def test_a_banned_account_cannot_join_again(
     room_events: RecordingRoomEventPublisher,
 ):
     code: str = alice_room["code"]
-    bob_id: str = seat_id(join(auth_client, code, bob).json(), "bob")
+    bob_id: str = seat_id(join_room(auth_client, code, bob).json(), "bob")
 
     banned: Response = remove(auth_client, code, bob_id, alice, ban=True)
 
@@ -240,7 +237,7 @@ def test_a_banned_account_cannot_join_again(
     assert [(b["display_name"], b["is_guest"]) for b in banned.json()["bans"]] == [("bob", False)]
     assert room_events.disconnections == [(uuid.UUID(bob_id), CHANNEL_CLOSE_BANNED)]
     for typed_code in (code, code.lower()):
-        refused: Response = join(auth_client, typed_code, bob)
+        refused: Response = join_room(auth_client, typed_code, bob)
         assert refused.status_code == 403
         assert refused.json()["code"] == ErrorCode.ROOM_BANNED
 
@@ -293,8 +290,8 @@ def test_only_the_admin_sees_the_bans(
 ):
     code: str = alice_room["code"]
     carol: dict[str, str] = register(auth_client, "carol@example.com")
-    bob_id: str = seat_id(join(auth_client, code, bob).json(), "bob")
-    join(auth_client, code, carol)
+    bob_id: str = seat_id(join_room(auth_client, code, bob).json(), "bob")
+    join_room(auth_client, code, carol)
     remove(auth_client, code, bob_id, alice, ban=True)
 
     assert len(auth_client.get(f"/rooms/{code}", headers=alice).json()["bans"]) == 1
@@ -305,14 +302,14 @@ def test_an_unbanned_account_can_join_again(
     auth_client: TestClient, alice: dict[str, str], bob: dict[str, str], alice_room: JsonObject
 ):
     code: str = alice_room["code"]
-    bob_id: str = seat_id(join(auth_client, code, bob).json(), "bob")
+    bob_id: str = seat_id(join_room(auth_client, code, bob).json(), "bob")
     ban_id: str = remove(auth_client, code, bob_id, alice, ban=True).json()["bans"][0]["id"]
 
     unbanned: Response = auth_client.delete(f"/rooms/{code}/bans/{ban_id}", headers=alice)
 
     assert unbanned.status_code == 200
     assert unbanned.json()["bans"] == []
-    assert join(auth_client, code, bob).status_code == 200
+    assert join_room(auth_client, code, bob).status_code == 200
 
 
 def test_a_player_cannot_unban(
@@ -320,9 +317,9 @@ def test_a_player_cannot_unban(
 ):
     code: str = alice_room["code"]
     carol: dict[str, str] = register(auth_client, "carol@example.com")
-    carol_id: str = seat_id(join(auth_client, code, carol).json(), "carol")
+    carol_id: str = seat_id(join_room(auth_client, code, carol).json(), "carol")
     ban_id: str = remove(auth_client, code, carol_id, alice, ban=True).json()["bans"][0]["id"]
-    join(auth_client, code, bob)
+    join_room(auth_client, code, bob)
 
     response: Response = auth_client.delete(f"/rooms/{code}/bans/{ban_id}", headers=bob)
 

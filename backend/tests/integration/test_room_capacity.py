@@ -11,7 +11,13 @@ from app.constants.rooms import FREE_PLAN_MAX_PARTICIPANTS
 from app.models.enums import RoomStatus
 from app.models.participant import Participant
 from app.models.room import Room
-from tests.integration.helpers import JsonObject, create_room, create_template, register
+from tests.integration.helpers import (
+    JsonObject,
+    create_room,
+    create_template,
+    join_room,
+    register,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -30,10 +36,6 @@ def bob(auth_client: TestClient) -> dict[str, str]:
 def alice_room(auth_client: TestClient, db_session: Session, alice: dict[str, str]) -> JsonObject:
     template_id: str = create_template(auth_client, db_session, alice)
     return create_room(auth_client, alice, template_id)
-
-
-def join(client: TestClient, code: str, headers: dict[str, str]) -> Response:
-    return client.post(f"/rooms/{code}/join", headers=headers)
 
 
 def join_as_guest(client: TestClient, code: str, nickname: str) -> Response:
@@ -98,7 +100,7 @@ def test_an_account_cannot_join_a_full_room(
 ):
     fill_the_room(auth_client, alice_room["code"])
 
-    assert_room_full(join(auth_client, alice_room["code"], bob))
+    assert_room_full(join_room(auth_client, alice_room["code"], bob))
 
 
 def test_a_guest_cannot_join_a_full_room(auth_client: TestClient, alice_room: JsonObject):
@@ -118,7 +120,7 @@ def test_an_expired_guest_seat_frees_a_place(
     expired.guest_expires_at = datetime.now(UTC) - timedelta(seconds=1)
     db_session.flush()
 
-    response: Response = join(auth_client, code, bob)
+    response: Response = join_room(auth_client, code, bob)
 
     assert response.status_code == 200
 
@@ -127,10 +129,10 @@ def test_a_participant_comes_back_to_a_full_room(
     auth_client: TestClient, bob: dict[str, str], alice_room: JsonObject
 ):
     code: str = alice_room["code"]
-    join(auth_client, code, bob)
+    join_room(auth_client, code, bob)
     fill_with_guests(auth_client, code, FREE_PLAN_MAX_PARTICIPANTS - 2)
 
-    response: Response = join(auth_client, code, bob)
+    response: Response = join_room(auth_client, code, bob)
 
     assert response.status_code == 200
 
@@ -141,7 +143,7 @@ def test_newcomers_cannot_join_a_locked_room_during_a_game(
     code: str = alice_room["code"]
     start_a_game(db_session, code, late_arrivals_allowed=False)
 
-    assert_room_locked(join(auth_client, code, bob))
+    assert_room_locked(join_room(auth_client, code, bob))
     assert_room_locked(join_as_guest(auth_client, code, "Lou"))
 
 
@@ -151,7 +153,7 @@ def test_newcomers_join_during_a_game_when_arrivals_are_allowed(
     code: str = alice_room["code"]
     start_a_game(db_session, code, late_arrivals_allowed=True)
 
-    assert join(auth_client, code, bob).status_code == 200
+    assert join_room(auth_client, code, bob).status_code == 200
 
 
 def test_the_lock_only_applies_during_a_game(
@@ -162,19 +164,19 @@ def test_the_lock_only_applies_during_a_game(
         f"/rooms/{code}/settings", json={"late_arrivals_allowed": False}, headers=alice
     )
 
-    assert join(auth_client, code, bob).status_code == 200
+    assert join_room(auth_client, code, bob).status_code == 200
 
 
 def test_participants_come_back_to_a_locked_room(
     auth_client: TestClient, db_session: Session, bob: dict[str, str], alice_room: JsonObject
 ):
     code: str = alice_room["code"]
-    join(auth_client, code, bob)
+    join_room(auth_client, code, bob)
     guest: JsonObject = join_as_guest(auth_client, code, "Lou").json()
     token: str = guest["guest_link"].split("#guest=", 1)[1]
     start_a_game(db_session, code, late_arrivals_allowed=False)
 
-    assert join(auth_client, code, bob).status_code == 200
+    assert join_room(auth_client, code, bob).status_code == 200
     assert auth_client.get(f"/rooms/{code}").status_code == 200
     restored: Response = auth_client.post(f"/rooms/{code}/guest-session", json={"token": token})
     assert restored.status_code == 200
@@ -188,9 +190,9 @@ def test_a_removed_participant_cannot_come_back_to_a_locked_room(
     alice_room: JsonObject,
 ):
     code: str = alice_room["code"]
-    joined: JsonObject = join(auth_client, code, bob).json()
+    joined: JsonObject = join_room(auth_client, code, bob).json()
     bob_id: str = next(p["id"] for p in joined["participants"] if p["display_name"] == "bob")
     start_a_game(db_session, code, late_arrivals_allowed=False)
     auth_client.delete(f"/rooms/{code}/participants/{bob_id}", headers=alice)
 
-    assert_room_locked(join(auth_client, code, bob))
+    assert_room_locked(join_room(auth_client, code, bob))
