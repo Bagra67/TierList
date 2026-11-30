@@ -10,21 +10,21 @@ Manual steps left to do: configuration, checks in a browser, merges and decision
 - [x] Same for production ([production](docs/technical/deployment.md#59-production)): production pod, `tierlist_prod` database, `tierlist.ladwein.dev` route, `production` and `backup-production` environments.
 - [x] Show the TierList pod as online in the MineStrator panel: `deploy/start.sh` prints `change this part` once the app answers (#197).
 - [x] Same for the tunnel pod: print `change this part` in its start command ([pods](docs/technical/deployment.md#51-minestrator-pods-159)).
-- [ ] Harden PostgreSQL: `scram-sha-256`, no remote superuser ([PostgreSQL](docs/technical/deployment.md#52-postgresql)).
+- [ ] Harden PostgreSQL: `scram-sha-256`, no remote superuser ([PostgreSQL](docs/technical/deployment.md#52-postgresql), #541).
 - [x] Production settings (GitHub environments, [deployment guide](docs/technical/deployment.md#4-github-environments-secrets-and-variables)):
   - a `JWT_SECRET_KEY` different from development;
   - `AUTH_COOKIE_SECURE=true` (the default) and HTTPS;
   - a strong `POSTGRES_PASSWORD`.
 - [x] Emails in production ([emails guide](docs/technical/emails.md#4-in-production)): choose an SMTP provider, authorize the domain (SPF, DKIM, DMARC), set `SMTP_*`, `EMAIL_FROM` and `FRONTEND_BASE_URL`. Scaleway Transactional Email, domain `ladwein.dev` verified ([Scaleway](docs/technical/deployment.md#54-scaleway-163)).
-- [ ] Check whether Cloudflare rate limiting rules exist, otherwise create them: limit repeated attempts (sign-in, registration, emails, room codes: `GET /rooms/{code}` and `POST /rooms/{code}/guests` tell whether a code exists) at the host level (Cloudflare rate limiting rules). Only the tunnel reaches the app, and only it may set the proxy headers (`TRUSTED_PROXY_IPS`).
+- [ ] Check whether Cloudflare rate limiting rules exist, otherwise create them: limit repeated attempts (sign-in, registration, emails, room codes: `GET /rooms/{code}` and `POST /rooms/{code}/guests` tell whether a code exists) at the host level (Cloudflare rate limiting rules). Only the tunnel reaches the app, and only it may set the proxy headers (`TRUSTED_PROXY_IPS`). Step by step: #542.
 - [x] Google in production: the HTTPS redirect URI is set (`GOOGLE_REDIRECT_URI`) and the consent screen is published.
 - [x] Purge of deleted templates and unused images every night: in the app process (#192, `MAINTENANCE_ENABLED`).
-- [ ] Database backups: the `backup-*` environments run every night; try a restore on staging ([backups](docs/technical/deployment.md#8-backups), #162).
+- [x] Database backups: the `backup-*` environments run every night; a restore was tried on staging ([backups](docs/technical/deployment.md#8-backups), #162).
 - [x] Privacy policy: public `/privacy` page, linked from the footer and the settings panel ([legal pages](docs/technical/legal-pages.md), #200).
 - [x] Terms of use: public `/terms` page (#201).
 - [x] In-app export of the account data: "Télécharger mes données" in the settings panel ([authentication guide](docs/technical/authentication.md#account-data-export), #202).
 - [x] Tile images ([images guide](docs/technical/images.md#27-storage-and-serving)), once #81 is built: Scaleway Object Storage, one bucket per environment with public read, the `IMAGE_*` settings in the GitHub environments (each image is uploaded with the `public-read` ACL, [Scaleway](docs/technical/deployment.md#54-scaleway-163)).
-- [ ] Later, a CDN in front of the images, able to **purge one URL** (needed to hide an image).
+- [ ] Later, a CDN in front of the images, able to **purge one URL** (needed to hide an image): #543.
 
 ## 2. Decisions to take
 
