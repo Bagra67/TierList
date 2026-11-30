@@ -7,7 +7,7 @@ from app.models.enums import RoomStatus, TemplateModeration, TemplateVisibility,
 
 
 class ExportedAccount(BaseModel):
-    """The account itself; `google_email` is the email of the linked Google account, if any."""
+    """The account itself; `google_emails` are the emails of the linked Google identities."""
 
     id: uuid.UUID
     email: str
@@ -15,7 +15,7 @@ class ExportedAccount(BaseModel):
     role: UserRole
     has_password: bool
     email_verified_at: datetime | None
-    google_email: str | None
+    google_emails: list[str]
     created_at: datetime
 
 

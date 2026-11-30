@@ -79,6 +79,10 @@ def generate_room_code() -> str:
     return "".join(secrets.choice(ROOM_CODE_ALPHABET) for _ in range(ROOM_CODE_LENGTH))
 
 
+def room_link(frontend_base_url: str, code: str) -> str:
+    return f"{frontend_base_url}{FRONTEND_ROOM}/{code}"
+
+
 class RoomSettingsChanges(TypedDict, total=False):
     item_order: ItemOrder
     auto_advance: AutoAdvance
@@ -390,7 +394,7 @@ class RoomService:
         return reset_count
 
     def link(self, room: Room) -> str:
-        return f"{self._settings.frontend_base_url}{FRONTEND_ROOM}/{room.code}"
+        return room_link(self._settings.frontend_base_url, room.code)
 
     def _get_as_participant(self, user: User, code: str, for_update: bool) -> Room:
         room: Room | None = room_repository.get_room_by_code(

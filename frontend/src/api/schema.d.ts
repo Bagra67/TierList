@@ -2218,7 +2218,7 @@ export interface components {
         };
         /**
          * ExportedAccount
-         * @description The account itself; `google_email` is the email of the linked Google account, if any.
+         * @description The account itself; `google_emails` are the emails of the linked Google identities.
          */
         ExportedAccount: {
             /**
@@ -2235,8 +2235,8 @@ export interface components {
             has_password: boolean;
             /** Email Verified At */
             email_verified_at: string | null;
-            /** Google Email */
-            google_email: string | null;
+            /** Google Emails */
+            google_emails: string[];
             /**
              * Created At
              * Format: date-time
