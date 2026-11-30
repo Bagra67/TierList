@@ -33,7 +33,7 @@ export function TemplateLineage({ lineage }: { lineage: LineageAncestor[] }) {
         <Trans
           key={`${index}-${ancestor.name}`}
           i18nKey={lineageKey(index === 0, ancestor)}
-          values={{ name: ancestor.name, owner: ancestor.owner_name ?? '' }}
+          values={{ name: ancestor.name ?? '', owner: ancestor.owner_name ?? '' }}
           components={{ name: ancestorName(ancestor) }}
         />
       ))}

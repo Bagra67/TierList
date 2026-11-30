@@ -2471,16 +2471,20 @@ export interface components {
          * @description A template a copy comes from. `template_id` is set only while that template is listed,
          *     so it can be linked; `name` is its current name then, and the name it had when it was copied
          *     otherwise, from its parent up to the original; a long chain keeps only its nearest ancestors
-         *     and the original. `owner_name` is null once the template is erased or its owner's account
-         *     deleted, and while its owner is banned.
+         *     and the original. `removed_by_moderation` is true while moderation hides or deletes that
+         *     template, and stays true after its erasure: `name` and `owner_name` are then null. `owner_name`
+         *     is also null once the template is erased or its owner's account deleted, and while its owner
+         *     is banned.
          */
         LineageAncestorResponse: {
             /** Template Id */
             template_id: string | null;
             /** Name */
-            name: string;
+            name: string | null;
             /** Owner Name */
             owner_name: string | null;
+            /** Removed By Moderation */
+            removed_by_moderation: boolean;
         };
         /**
          * LoginRequest
@@ -3262,7 +3266,8 @@ export interface components {
          *     `editing_by_name` and `editing_until` name the super admin holding its edit lease, until when
          *     (both null when nobody holds it). `forks_allowed` is true when other accounts may copy it
          *     while it is public. `copied_from` is the name, when copied, of the template it was copied
-         *     from, null when it is not a copy.
+         *     from, null when it is not a copy. `copied_from_removed_by_moderation` is true while moderation
+         *     hides or deletes that template, and after its erasure: `copied_from` is then null.
          */
         TemplateResponse: {
             /**
@@ -3310,6 +3315,8 @@ export interface components {
             forks_allowed: boolean;
             /** Copied From */
             copied_from: string | null;
+            /** Copied From Removed By Moderation */
+            copied_from_removed_by_moderation: boolean;
         };
         /**
          * TemplateSummaryResponse

@@ -16,7 +16,7 @@ from app.models.template import Template
 from app.models.user import User
 from app.seed.accounts import SeedAccounts, create_accounts
 from app.seed.cleanup import SeedCleanup, delete_seed_data
-from app.seed.copies import copy_public_templates
+from app.seed.copies import SeedCopies, copy_public_templates
 from app.seed.favorites import favorite_public_templates
 from app.seed.games import SeedGames, create_closed_games
 from app.seed.likes import like_public_templates
@@ -149,14 +149,14 @@ def run_seed(
             public_templates_not_hidden,
             size.rooms_on_public_templates_of_others,
         )
-        copies: int = copy_public_templates(
+        copies: SeedCopies = copy_public_templates(
             session, settings, public_templates_not_hidden, accounts.players, size.chained_copies
         )
         moderated_templates: int = moderate_templates(
             session,
             settings,
             accounts.super_admins,
-            templates_to_hide,
+            [*templates_to_hide, *copies.to_hide],
             [template.id for template in templates.empty[: size.templates_deleted_by_moderation]],
             rng,
         )
@@ -186,7 +186,7 @@ def run_seed(
         + len(templates.empty)
         + len(templates.deleted)
         + size.official_templates
-        + copies,
+        + copies.count,
         images=size.image_templates * size.image_tiles_per_template,
         closed_games=len(played.closed),
         open_rooms=len(played.open_rooms_with_past_games)

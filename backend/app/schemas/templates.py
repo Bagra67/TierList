@@ -140,7 +140,8 @@ class TemplateResponse(BaseModel):
     `editing_by_name` and `editing_until` name the super admin holding its edit lease, until when
     (both null when nobody holds it). `forks_allowed` is true when other accounts may copy it
     while it is public. `copied_from` is the name, when copied, of the template it was copied
-    from, null when it is not a copy."""
+    from, null when it is not a copy. `copied_from_removed_by_moderation` is true while moderation
+    hides or deletes that template, and after its erasure: `copied_from` is then null."""
 
     id: uuid.UUID
     name: str
@@ -161,6 +162,7 @@ class TemplateResponse(BaseModel):
     editing_until: datetime | None
     forks_allowed: bool
     copied_from: str | None
+    copied_from_removed_by_moderation: bool
 
 
 class OfficialTemplateSummaryResponse(BaseModel):

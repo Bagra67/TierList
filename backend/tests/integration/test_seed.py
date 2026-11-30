@@ -55,12 +55,14 @@ from tests.integration.helpers import JsonObject, counted_queries, select_accoun
 pytestmark = pytest.mark.integration
 
 SEED_PASSWORD = "seed-test-password"
-SMALL_SEED_MAX_QUERIES = 700
+SMALL_SEED_MAX_QUERIES = 750
+COPIES_HIDDEN_BY_MODERATION = SMALL_SIZE.chained_copies - 2
 MODERATION_ACTIONS = (
     SMALL_SIZE.moderation_actions
     + SMALL_SIZE.hidden_images
     + SMALL_SIZE.deleted_images
     + SMALL_SIZE.hidden_templates
+    + COPIES_HIDDEN_BY_MODERATION
     + SMALL_SIZE.templates_deleted_by_moderation
     + SMALL_SIZE.temporarily_banned_accounts
     + SMALL_SIZE.permanently_banned_accounts
@@ -199,7 +201,7 @@ def test_the_seed_creates_every_kind_of_data(db_session: Session, stored_images:
             select(Template.id).where(Template.moderation == TemplateModeration.HIDDEN)
         ).all()
     )
-    assert len(hidden_template_ids) == SMALL_SIZE.hidden_templates
+    assert len(hidden_template_ids) == SMALL_SIZE.hidden_templates + COPIES_HIDDEN_BY_MODERATION
     public_templates: list[Template] = list(
         db_session.scalars(
             select(Template).where(
@@ -226,7 +228,11 @@ def test_the_seed_creates_every_kind_of_data(db_session: Session, stored_images:
     lineage: list[LineageAncestor] = list_lineages(db_session, [last_copy_id], datetime.now(UTC))[
         last_copy_id
     ]
-    assert [ancestor.template_id for ancestor in lineage] == [None, original_id]
+    assert [(ancestor.template_id, ancestor.removed_by_moderation) for ancestor in lineage] == [
+        (None, True),
+        (None, False),
+        (original_id, False),
+    ]
     for model in (TemplateLike, TemplateFavorite):
         owner_and_user_ids: list[tuple[uuid.UUID, uuid.UUID]] = [
             (template_owner_id, user_id)

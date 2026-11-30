@@ -74,16 +74,27 @@ def _move[Positioned: (Tier, Tile)](
     _renumber(items)
 
 
-def _ancestors_of_copy(source: Template) -> list[TemplateAncestor]:
-    chain: list[tuple[uuid.UUID | None, str]] = [
-        (source.id, source.name),
-        *((ancestor.ancestor_id, ancestor.ancestor_name) for ancestor in source.ancestors),
-    ]
+def _ancestors_of_copy(
+    source: Template, live_moderation: dict[uuid.UUID, bool]
+) -> list[TemplateAncestor]:
+    chain: list[tuple[uuid.UUID | None, str, bool]] = [(source.id, source.name, False)]
+    for ancestor in source.ancestors:
+        removed: bool = (
+            ancestor.removed_by_moderation
+            if ancestor.ancestor_id is None
+            else live_moderation.get(ancestor.ancestor_id, ancestor.removed_by_moderation)
+        )
+        chain.append((ancestor.ancestor_id, ancestor.ancestor_name, removed))
     if len(chain) > LINEAGE_MAX_ANCESTORS:
         chain = [*chain[: LINEAGE_MAX_ANCESTORS - 1], chain[-1]]
     return [
-        TemplateAncestor(depth=depth, ancestor_id=ancestor_id, ancestor_name=ancestor_name)
-        for depth, (ancestor_id, ancestor_name) in enumerate(chain, start=1)
+        TemplateAncestor(
+            depth=depth,
+            ancestor_id=ancestor_id,
+            ancestor_name=ancestor_name,
+            removed_by_moderation=removed_by_moderation,
+        )
+        for depth, (ancestor_id, ancestor_name, removed_by_moderation) in enumerate(chain, start=1)
     ]
 
 
@@ -203,6 +214,14 @@ class TemplateService:
         self._add(template)
         return template
 
+    def _lock_moderation_of_ancestors(self, source: Template) -> dict[uuid.UUID, bool]:
+        ancestor_ids: list[uuid.UUID] = [
+            ancestor.ancestor_id
+            for ancestor in source.ancestors
+            if ancestor.ancestor_id is not None
+        ]
+        return template_repository.lock_moderation_of_templates(self._session, ancestor_ids)
+
     def _add(self, template: Template) -> None:
         _refresh_search_text(template)
         template_repository.add_template(self._session, template)
@@ -234,7 +253,7 @@ class TemplateService:
                 )
                 for tag in source.tags
             ],
-            ancestors=_ancestors_of_copy(source),
+            ancestors=_ancestors_of_copy(source, self._lock_moderation_of_ancestors(source)),
         )
         self._add(copy)
         self._session.commit()

@@ -1,4 +1,6 @@
 import logging
+import uuid
+from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session
 
@@ -11,24 +13,30 @@ from app.services.templates import TemplateService
 logger = logging.getLogger(__name__)
 
 
+@dataclass(frozen=True)
+class SeedCopies:
+    count: int = 0
+    to_hide: list[uuid.UUID] = field(default_factory=list)
+
+
 def copy_public_templates(
     session: Session,
     settings: Settings,
     sources: list[Template],
     players: list[User],
     chained_copies: int,
-) -> int:
+) -> SeedCopies:
     source: Template | None = next(
         (template for template in sources if template.fits_player_limits), None
     )
     if source is None or chained_copies < 1:
-        return 0
+        return SeedCopies()
     owner: User | None = next((player for player in players if player.id == source.owner_id), None)
     copiers: list[User] = [player for player in players if player.id != source.owner_id][
         :chained_copies
     ]
     if owner is None or len(copiers) < chained_copies:
-        return 0
+        return SeedCopies()
     templates: TemplateService = TemplateService(session, settings)
     templates.set_forks_allowed(owner, source.id, allowed=True)
     parent_owner: User = owner
@@ -41,11 +49,14 @@ def copy_public_templates(
         parent = templates.copy(copier, parent.id)
         parent_owner = copier
         copies.append(parent)
-    if len(copies) > 1:
-        templates.set_visibility(copiers[0], copies[0].id, TemplateVisibility.PRIVATE)
+    for copier, copy in zip(copiers[:-1], copies[:-1], strict=True):
+        templates.set_visibility(copier, copy.id, TemplateVisibility.PRIVATE)
+    copies_to_hide: list[Template] = copies[1:-1]
     logger.info(
-        "Copies : « %s » copié %d fois de suite, la première copie rendue privée",
+        "Copies : « %s » copié %d fois de suite, la première copie rendue privée, "
+        "%d copie(s) intermédiaire(s) à masquer",
         source.name,
         len(copies),
+        len(copies_to_hide),
     )
-    return len(copies)
+    return SeedCopies(len(copies), [copy.id for copy in copies_to_hide])

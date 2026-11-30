@@ -449,8 +449,18 @@ describe('PublicTemplatePage', () => {
           Response.json({
             ...chips,
             lineage: [
-              { template_id: 'parent-id', name: "Chips de l'apéro", owner_name: 'Noé' },
-              { template_id: null, name: 'Snacks salés', owner_name: null },
+              {
+                template_id: 'parent-id',
+                name: "Chips de l'apéro",
+                owner_name: 'Noé',
+                removed_by_moderation: false,
+              },
+              {
+                template_id: null,
+                name: 'Snacks salés',
+                owner_name: null,
+                removed_by_moderation: false,
+              },
             ],
           } satisfies PublicTemplate),
       });

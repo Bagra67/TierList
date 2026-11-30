@@ -284,7 +284,12 @@ describe('MarketplacePage', () => {
 
   it('names on a card the template it was copied from', async () => {
     const copy = marketplaceCard('5d0c2a8e-1f3b-4c7a-9e21-3a4b5c6d7e03', 'Chips du monde', {
-      copied_from: { template_id: chips.id, name: 'Chips', owner_name: 'Noé' },
+      copied_from: {
+        template_id: chips.id,
+        name: 'Chips',
+        owner_name: 'Noé',
+        removed_by_moderation: false,
+      },
     });
     stubMarketplace(() => ({ items: [copy], next_cursor: null }));
     renderPage();
