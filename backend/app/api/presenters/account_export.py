@@ -1,9 +1,7 @@
 import uuid
-from collections.abc import Callable
 
 from app.api.presenters.images import optional_image_url
 from app.constants.games import FRONTEND_RESULTS
-from app.constants.rooms import FRONTEND_ROOM
 from app.models.game import Game
 from app.models.participant import Participant
 from app.models.placement import Placement
@@ -23,24 +21,22 @@ from app.schemas.account_export import (
 )
 from app.services.account_export import AccountExport
 from app.services.image_storage import ImageStorage
+from app.services.rooms import room_link
 
 
 def account_export_response(
     export: AccountExport, storage: ImageStorage, frontend_base_url: str
 ) -> AccountExportResponse:
-    user: User = export.user
-    if user.data_exported_at is None:
-        raise RuntimeError("An export is recorded before it is presented")
     return AccountExportResponse(
-        exported_at=user.data_exported_at,
-        account=_account(user, export.google_email),
+        exported_at=export.exported_at,
+        account=_account(export.user, export.google_emails),
         templates=[_template(template, storage) for template in export.templates],
-        rooms=[_room(seat, user, frontend_base_url) for seat in export.seats],
+        rooms=[_room(seat, frontend_base_url) for seat in export.seats],
         games=[_game(game, storage, frontend_base_url) for game in export.games],
     )
 
 
-def _account(user: User, google_email: str | None) -> ExportedAccount:
+def _account(user: User, google_emails: list[str]) -> ExportedAccount:
     return ExportedAccount(
         id=user.id,
         email=user.email,
@@ -48,7 +44,7 @@ def _account(user: User, google_email: str | None) -> ExportedAccount:
         role=user.role,
         has_password=user.has_password,
         email_verified_at=user.email_verified_at,
-        google_email=google_email,
+        google_emails=google_emails,
         created_at=user.created_at,
     )
 
@@ -74,12 +70,12 @@ def _template(template: Template, storage: ImageStorage) -> ExportedTemplate:
     )
 
 
-def _room(seat: Participant, user: User, frontend_base_url: str) -> ExportedRoom:
+def _room(seat: Participant, frontend_base_url: str) -> ExportedRoom:
     return ExportedRoom(
         code=seat.room.code,
-        url=f"{frontend_base_url}{FRONTEND_ROOM}/{seat.room.code}",
+        url=room_link(frontend_base_url, seat.room.code),
         status=seat.room.status,
-        is_host=seat.room.admin_id == user.id,
+        is_host=seat.room.admin_id == seat.user_id,
         template_name=seat.room.template.name if seat.room.template is not None else None,
         joined_at=seat.created_at,
     )
@@ -93,42 +89,36 @@ def _game(game: Game, storage: ImageStorage, frontend_base_url: str) -> Exported
         if game.public_token is not None and game.hidden_at is None
         else None
     )
+    placed: list[tuple[SnapshotTier | None, Placement]] = sorted(
+        (
+            (
+                tiers_by_id[placement.snapshot_tier_id]
+                if placement.snapshot_tier_id is not None
+                else None,
+                placement,
+            )
+            for placement in game.placements
+        ),
+        key=lambda entry: (
+            entry[0].position if entry[0] is not None else len(tiers_by_id),
+            entry[1].position or 0,
+        ),
+    )
     return ExportedGame(
         template_name=game.snapshot.name,
         started_at=game.started_at,
         closed_at=game.closed_at,
         results_url=results_url,
         placements=[
-            _placement(placement, tiers_by_id, tiles_by_id, storage)
-            for placement in sorted(game.placements, key=_board_order(tiers_by_id))
+            _placement(tiles_by_id[placement.snapshot_tile_id], tier, storage)
+            for tier, placement in placed
         ],
     )
 
 
-def _board_order(
-    tiers_by_id: dict[uuid.UUID, SnapshotTier],
-) -> Callable[[Placement], tuple[int, int]]:
-    def order(placement: Placement) -> tuple[int, int]:
-        tier: SnapshotTier | None = (
-            tiers_by_id.get(placement.snapshot_tier_id)
-            if placement.snapshot_tier_id is not None
-            else None
-        )
-        return (tier.position if tier is not None else len(tiers_by_id), placement.position or 0)
-
-    return order
-
-
 def _placement(
-    placement: Placement,
-    tiers_by_id: dict[uuid.UUID, SnapshotTier],
-    tiles_by_id: dict[uuid.UUID, SnapshotTile],
-    storage: ImageStorage,
+    tile: SnapshotTile, tier: SnapshotTier | None, storage: ImageStorage
 ) -> ExportedPlacement:
-    tile: SnapshotTile = tiles_by_id[placement.snapshot_tile_id]
-    tier: SnapshotTier | None = (
-        tiers_by_id[placement.snapshot_tier_id] if placement.snapshot_tier_id is not None else None
-    )
     return ExportedPlacement(
         item_text=tile.text,
         item_image_url=optional_image_url(storage, tile.image),

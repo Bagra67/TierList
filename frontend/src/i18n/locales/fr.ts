@@ -1334,6 +1334,8 @@ export const fr = {
       reauthentication_required: 'Reconnectez-vous avec Google pour confirmer la suppression',
       invalid_token: 'Ce lien est invalide ou a expiré.',
       email_not_verified: "Confirmez d'abord votre adresse e-mail.",
+      account_export_too_soon:
+        "Vos données viennent d'être téléchargées. Vous pourrez recommencer à {{retry_at, datetime(timeStyle: short)}}.",
       template_not_found: 'Ce modèle est introuvable.',
       template_has_no_tiles: 'Ajoutez au moins une tuile à ce modèle pour jouer avec.',
       template_hidden:

@@ -1315,6 +1315,8 @@ export const en: Translation = {
       reauthentication_required: 'Sign in again with Google to confirm the deletion',
       invalid_token: 'This link is invalid or has expired.',
       email_not_verified: 'Confirm your email address first.',
+      account_export_too_soon:
+        'Your data was just downloaded. You can download it again at {{retry_at, datetime(timeStyle: short)}}.',
       template_not_found: 'This template could not be found.',
       template_has_no_tiles: 'Add at least one tile to this template to play with it.',
       template_hidden: 'This template is hidden by the moderation: no game can start with it.',
