@@ -35,4 +35,4 @@ Manual steps left to do: configuration, checks in a browser, merges and decision
 ## 3. Tooling
 
 - [x] **End-to-end tests (Playwright)**: account, template editor, live game between two players and small screens, on Chromium, Firefox and WebKit, locally and on CI ([testing guide](docs/technical/testing.md#6-end-to-end-tests-playwright)).
-- [ ] Make the `E2E (chromium)`, `E2E (firefox)` and `E2E (webkit)` checks required in the `develop` ruleset, after two weeks without a flaky run (around 2026-11-21).
+- [x] Make the end-to-end tests required in the `develop` ruleset: the `E2E` check, which sums up the three browsers.

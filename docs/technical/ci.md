@@ -4,15 +4,15 @@ How the GitHub Actions workflows fit together, why the CI is built the way it is
 
 ## 1. Workflows and how they chain
 
-| Workflow           | Starts on                                                         | Does                                                                                                 |
-| ------------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `ci.yml`           | every PR; a push to `develop` or `main`                           | `Changed parts`, `Backend`, `Frontend`, `Playwright version`, `E2E` (×3 browsers), `Secrets`         |
-| `docs.yml`         | every PR (also when a label changes); a push to `develop`/`main`  | `Docs`: bilingual READMEs (and CHANGELOG) in sync, language switchers                                |
-| `deploy.yml`       | a completed `CI` or `Release` run of `develop` or `main`; by hand | staging after a CI push to `develop`, production after `Release` ([deployment guide](deployment.md)) |
-| `release.yml`      | a completed CI push to `main`                                     | tags `vX.Y.Z` and publishes the GitHub Release ([releasing guide](releasing.md))                     |
-| `bundle.yml`       | called by `deploy.yml`                                            | builds the archive deployed to the pods                                                              |
-| `backup.yml`       | every night; by hand                                              | database backup                                                                                      |
-| `seed-staging.yml` | by hand                                                           | fills the staging database with the seed data ([seed data guide](seed-data.md))                      |
+| Workflow           | Starts on                                                         | Does                                                                                                   |
+| ------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `ci.yml`           | every PR; a push to `develop` or `main`                           | `Changed parts`, `Backend`, `Frontend`, `Playwright version`, `E2E (<browser>)` (×3), `E2E`, `Secrets` |
+| `docs.yml`         | every PR (also when a label changes); a push to `develop`/`main`  | `Docs`: bilingual READMEs (and CHANGELOG) in sync, language switchers                                  |
+| `deploy.yml`       | a completed `CI` or `Release` run of `develop` or `main`; by hand | staging after a CI push to `develop`, production after `Release` ([deployment guide](deployment.md))   |
+| `release.yml`      | a completed CI push to `main`                                     | tags `vX.Y.Z` and publishes the GitHub Release ([releasing guide](releasing.md))                       |
+| `bundle.yml`       | called by `deploy.yml`                                            | builds the archive deployed to the pods                                                                |
+| `backup.yml`       | every night; by hand                                              | database backup                                                                                        |
+| `seed-staging.yml` | by hand                                                           | fills the staging database with the seed data ([seed data guide](seed-data.md))                        |
 
 ```text
 PR ──> CI + Docs (required checks) ──squash──> push develop ──> CI ──> Deploy (staging)
@@ -34,7 +34,7 @@ The `Changed parts` job (a few seconds) lists the files of the PR through the Gi
 | any other file (`.github/`, `compose.yaml`…)             |    ✓    |    ✓     |
 
 - The `E2E` jobs (one per browser, [testing guide §6](testing.md#6-end-to-end-tests-playwright)) run as soon as `Backend` or `Frontend` runs, since they test both.
-- A **skipped job counts as passed** for the required checks: the rulesets need no change.
+- A **skipped job counts as passed** for the required checks: the rulesets need no change. A skipped **matrix** job is the exception: it reports one check with the unexpanded name (`E2E (${{ matrix.browser }})`), so the `E2E` job, which always runs, is the required check of the browsers.
 - A **push to `develop` or `main` always runs everything**: it deploys staging or creates the release.
 - **When in doubt, everything runs**: an unknown file, an API error or a failed `Changed parts` job.
 - A new kind of file that only one side checks needs a line in the `case` of `ci.yml`, otherwise both jobs run for it (safe, only slower).
