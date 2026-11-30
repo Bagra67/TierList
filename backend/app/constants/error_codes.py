@@ -43,6 +43,7 @@ class ErrorCode(StrEnum):
     CANNOT_COPY_OWN_TEMPLATE = "cannot_copy_own_template"
     COPY_NOT_ALLOWED = "copy_not_allowed"
     TEMPLATE_TOO_LARGE_TO_COPY = "template_too_large_to_copy"
+    TEMPLATE_CREATION_LIMIT_REACHED = "template_creation_limit_reached"
     INVALID_CURSOR = "invalid_cursor"
 
     ROOM_NOT_FOUND = "room_not_found"

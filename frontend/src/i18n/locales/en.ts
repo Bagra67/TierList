@@ -1359,6 +1359,8 @@ export const en: Translation = {
       copy_not_allowed: 'The owner of this template does not allow copies.',
       template_too_large_to_copy:
         'This template is too large to copy: a copy keeps at most {{max_tiles}} items and {{max_tags}} tags.',
+      template_creation_limit_reached:
+        'You created {{max_templates}} templates in the last hour: try again a little later.',
       invalid_cursor: 'This page of the list is no longer valid. Reload the list.',
       image_unsupported_format: 'This file is not a JPEG, PNG or WebP image.',
       image_too_large: 'The image is too heavy: {{max_bytes, megabytes}} at most.',

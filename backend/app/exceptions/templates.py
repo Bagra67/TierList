@@ -34,6 +34,12 @@ class InvalidTagError(Exception):
     pass
 
 
+class TemplateCreationLimitReachedError(Exception):
+    def __init__(self, max_templates: int) -> None:
+        super().__init__(max_templates)
+        self.max_templates = max_templates
+
+
 class TileLimitReachedError(Exception):
     def __init__(self, max_tiles: int) -> None:
         super().__init__(max_tiles)

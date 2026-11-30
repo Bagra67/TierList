@@ -1380,6 +1380,8 @@ export const fr = {
       copy_not_allowed: "Le propriétaire de ce modèle n'autorise pas les copies.",
       template_too_large_to_copy:
         'Ce modèle est trop grand pour être copié : une copie garde au plus {{max_tiles}} éléments et {{max_tags}} étiquettes.',
+      template_creation_limit_reached:
+        "Vous avez créé {{max_templates}} modèles dans l'heure : réessayez un peu plus tard.",
       invalid_cursor: 'Cette page de la liste n’est plus valide. Rechargez la liste.',
       image_unsupported_format: "Ce fichier n'est pas une image JPEG, PNG ou WebP.",
       image_too_large: "L'image est trop lourde : {{max_bytes, megabytes}} au maximum.",

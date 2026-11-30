@@ -300,7 +300,8 @@ export interface paths {
         put?: never;
         /**
          * Create Template
-         * @description Creates a template with the six default tiers (S to E) and no tile.
+         * @description Creates a template with the six default tiers (S to E) and no tile. An account creates a
+         *     limited number of templates per hour, copies and deleted templates included.
          */
         post: operations["create_template_templates_post"];
         delete?: never;
@@ -901,7 +902,7 @@ export interface paths {
          * @description Copies a public template of another account whose owner allows copies into a new private
          *     template of the account, with its tiers, tiles and tags. The copy keeps the templates it comes
          *     from. A template with more tiles or tags than a template of the account can have cannot be
-         *     copied.
+         *     copied. A copy counts in the templates the account may create per hour.
          */
         post: operations["copy_template_marketplace_templates__template_id__copy_post"];
         delete?: never;
@@ -4532,6 +4533,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too many templates created in the last hour */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Internal server error */
             500: {
                 headers: {
@@ -6845,6 +6855,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many templates created in the last hour */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Internal server error */

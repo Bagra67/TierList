@@ -10,13 +10,22 @@ from app.api.dependencies import (
     MarketplaceServiceDep,
     TemplateServiceDep,
 )
-from app.api.errors import email_not_verified, invalid_cursor, template_not_found
+from app.api.errors import (
+    email_not_verified,
+    invalid_cursor,
+    template_creation_limit_reached,
+    template_not_found,
+)
 from app.api.presenters.marketplace import (
     marketplace_template_response,
     public_template_response,
 )
 from app.api.presenters.templates import template_response
-from app.api.responses import INVALID_CURSOR_RESPONSE, UNAUTHORIZED_RESPONSE
+from app.api.responses import (
+    INVALID_CURSOR_RESPONSE,
+    TEMPLATE_CREATION_LIMIT_RESPONSE,
+    UNAUTHORIZED_RESPONSE,
+)
 from app.constants import messages
 from app.constants.error_codes import ErrorCode
 from app.constants.marketplace import (
@@ -36,6 +45,7 @@ from app.exceptions.templates import (
     CannotFavoriteOwnTemplateError,
     CannotLikeOwnTemplateError,
     CopyNotAllowedError,
+    TemplateCreationLimitReachedError,
     TemplateNotFoundError,
     TemplateTooLargeToCopyError,
 )
@@ -327,6 +337,7 @@ def get_copy_state(
             "model": ErrorResponse,
             "description": messages.TEMPLATE_CANNOT_BE_COPIED_DESCRIPTION,
         },
+        **TEMPLATE_CREATION_LIMIT_RESPONSE,
     },
 )
 def copy_template(
@@ -338,11 +349,13 @@ def copy_template(
     """Copies a public template of another account whose owner allows copies into a new private
     template of the account, with its tiers, tiles and tags. The copy keeps the templates it comes
     from. A template with more tiles or tags than a template of the account can have cannot be
-    copied."""
+    copied. A copy counts in the templates the account may create per hour."""
     try:
         template: Template = service.copy(user, template_id)
     except TemplateNotFoundError as exc:
         raise template_not_found() from exc
+    except TemplateCreationLimitReachedError as exc:
+        raise template_creation_limit_reached(exc) from exc
     except CannotCopyOwnTemplateError as exc:
         raise AppHTTPException(
             status_code=409,

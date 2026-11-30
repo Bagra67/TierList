@@ -12,12 +12,17 @@ from app.api.errors import (
     email_not_verified,
     image_not_found,
     invalid_cursor,
+    template_creation_limit_reached,
     template_has_no_tiles,
     template_hidden,
     template_not_found,
 )
 from app.api.presenters.templates import template_response
-from app.api.responses import INVALID_CURSOR_RESPONSE, UNAUTHORIZED_RESPONSE
+from app.api.responses import (
+    INVALID_CURSOR_RESPONSE,
+    TEMPLATE_CREATION_LIMIT_RESPONSE,
+    UNAUTHORIZED_RESPONSE,
+)
 from app.constants import messages
 from app.constants.error_codes import ErrorCode
 from app.constants.templates import CURSOR_MAX_LENGTH
@@ -30,6 +35,7 @@ from app.exceptions.templates import (
     InvalidTagError,
     LastTierError,
     TagLimitReachedError,
+    TemplateCreationLimitReachedError,
     TemplateHasNoTilesError,
     TemplateHiddenError,
     TemplateNotFoundError,
@@ -132,15 +138,23 @@ def _tile_empty() -> AppHTTPException:
     )
 
 
-@router.post("", status_code=201, responses=UNAUTHORIZED_RESPONSE)
+@router.post(
+    "",
+    status_code=201,
+    responses={**UNAUTHORIZED_RESPONSE, **TEMPLATE_CREATION_LIMIT_RESPONSE},
+)
 def create_template(
     payload: CreateTemplateRequest,
     user: CurrentUserDep,
     service: TemplateServiceDep,
     storage: ImageStorageDep,
 ) -> TemplateResponse:
-    """Creates a template with the six default tiers (S to E) and no tile."""
-    template: Template = service.create(user, payload.name)
+    """Creates a template with the six default tiers (S to E) and no tile. An account creates a
+    limited number of templates per hour, copies and deleted templates included."""
+    try:
+        template: Template = service.create(user, payload.name)
+    except TemplateCreationLimitReachedError as exc:
+        raise template_creation_limit_reached(exc) from exc
     return template_response(template, storage)
 
 

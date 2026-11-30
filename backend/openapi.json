@@ -870,7 +870,7 @@
           "templates"
         ],
         "summary": "Create Template",
-        "description": "Creates a template with the six default tiers (S to E) and no tile.",
+        "description": "Creates a template with the six default tiers (S to E) and no tile. An account creates a\nlimited number of templates per hour, copies and deleted templates included.",
         "operationId": "create_template_templates_post",
         "security": [
           {
@@ -910,6 +910,16 @@
           },
           "401": {
             "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many templates created in the last hour",
             "content": {
               "application/json": {
                 "schema": {
@@ -4103,7 +4113,7 @@
           "marketplace"
         ],
         "summary": "Copy Template",
-        "description": "Copies a public template of another account whose owner allows copies into a new private\ntemplate of the account, with its tiers, tiles and tags. The copy keeps the templates it comes\nfrom. A template with more tiles or tags than a template of the account can have cannot be\ncopied.",
+        "description": "Copies a public template of another account whose owner allows copies into a new private\ntemplate of the account, with its tiers, tiles and tags. The copy keeps the templates it comes\nfrom. A template with more tiles or tags than a template of the account can have cannot be\ncopied. A copy counts in the templates the account may create per hour.",
         "operationId": "copy_template_marketplace_templates__template_id__copy_post",
         "security": [
           {
@@ -4165,6 +4175,16 @@
           },
           "409": {
             "description": "The account owns the template, its owner does not allow copies, or it has more tiles or tags than a copy can keep",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many templates created in the last hour",
             "content": {
               "application/json": {
                 "schema": {

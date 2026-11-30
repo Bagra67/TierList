@@ -4,7 +4,7 @@ from app.constants import messages
 from app.constants.error_codes import ErrorCode
 from app.core.errors import handle_http_exception
 from app.exceptions.http import AppHTTPException
-from app.exceptions.templates import OfficialTemplateLockedError
+from app.exceptions.templates import OfficialTemplateLockedError, TemplateCreationLimitReachedError
 
 
 def template_not_found() -> AppHTTPException:
@@ -12,6 +12,15 @@ def template_not_found() -> AppHTTPException:
         status_code=404,
         code=ErrorCode.TEMPLATE_NOT_FOUND,
         detail=messages.TEMPLATE_NOT_FOUND,
+    )
+
+
+def template_creation_limit_reached(error: TemplateCreationLimitReachedError) -> AppHTTPException:
+    return AppHTTPException(
+        status_code=429,
+        code=ErrorCode.TEMPLATE_CREATION_LIMIT_REACHED,
+        detail=messages.TEMPLATE_CREATION_LIMIT_REACHED.format(max_templates=error.max_templates),
+        params={"max_templates": error.max_templates},
     )
 
 
