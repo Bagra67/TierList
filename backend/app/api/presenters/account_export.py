@@ -2,20 +2,29 @@ import uuid
 
 from app.api.presenters.images import optional_image_url
 from app.constants.games import FRONTEND_RESULTS
+from app.models.account_ban import AccountBan
 from app.models.game import Game
+from app.models.image import Image
 from app.models.participant import Participant
 from app.models.placement import Placement
+from app.models.report import Report
 from app.models.snapshot_tier import SnapshotTier
 from app.models.snapshot_tile import SnapshotTile
 from app.models.template import Template
+from app.models.template_favorite import TemplateFavorite
+from app.models.template_like import TemplateLike
 from app.models.user import User
 from app.schemas.account_export import (
     AccountExportResponse,
     ExportedAccount,
+    ExportedBan,
     ExportedGame,
+    ExportedImage,
     ExportedPlacement,
+    ExportedReport,
     ExportedRoom,
     ExportedTemplate,
+    ExportedTemplateReference,
     ExportedTier,
     ExportedTile,
 )
@@ -33,6 +42,11 @@ def account_export_response(
         templates=[_template(template, storage) for template in export.templates],
         rooms=[_room(seat, frontend_base_url) for seat in export.seats],
         games=[_game(game, storage, frontend_base_url) for game in export.games],
+        images=[_image(image, storage) for image in export.images],
+        likes=[_template_reference(like, name) for like, name in export.likes],
+        favorites=[_template_reference(favorite, name) for favorite, name in export.favorites],
+        reports=[_report(report) for report in export.reports],
+        bans=[_ban(ban) for ban in export.bans],
     )
 
 
@@ -123,4 +137,41 @@ def _placement(
         item_text=tile.text,
         item_image_url=optional_image_url(storage, tile.image),
         tier_name=tier.name if tier is not None else None,
+    )
+
+
+def _image(image: Image, storage: ImageStorage) -> ExportedImage:
+    return ExportedImage(
+        url=optional_image_url(storage, image),
+        status=image.status,
+        moderation_reason=image.moderation_reason,
+        created_at=image.created_at,
+    )
+
+
+def _template_reference(
+    reference: TemplateLike | TemplateFavorite, template_name: str
+) -> ExportedTemplateReference:
+    return ExportedTemplateReference(
+        template_id=reference.template_id,
+        template_name=template_name,
+        created_at=reference.created_at,
+    )
+
+
+def _report(report: Report) -> ExportedReport:
+    return ExportedReport(
+        target_type=report.target_type,
+        target_id=report.target_id,
+        reason=report.reason,
+        details=report.details,
+        status=report.status,
+        created_at=report.created_at,
+        closed_at=report.closed_at,
+    )
+
+
+def _ban(ban: AccountBan) -> ExportedBan:
+    return ExportedBan(
+        reason=ban.reason, created_at=ban.created_at, ends_at=ban.ends_at, lifted_at=ban.lifted_at
     )

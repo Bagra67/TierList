@@ -4,6 +4,7 @@ from sqlalchemy import Select, delete, exists, func, select
 from sqlalchemy.dialects.postgresql import Insert, insert
 from sqlalchemy.orm import Session
 
+from app.models.template import Template
 from app.models.template_like import TemplateLike
 
 
@@ -54,3 +55,15 @@ def list_liked_template_ids(
         TemplateLike.user_id == user_id, TemplateLike.template_id.in_(template_ids)
     )
     return set(session.scalars(statement))
+
+
+def list_likes_of_user_with_template_name(
+    session: Session, user_id: uuid.UUID
+) -> list[tuple[TemplateLike, str]]:
+    statement: Select[TemplateLike, str] = (
+        select(TemplateLike, Template.name)
+        .join(Template, Template.id == TemplateLike.template_id)
+        .where(TemplateLike.user_id == user_id)
+        .order_by(TemplateLike.created_at, TemplateLike.template_id)
+    )
+    return [(like, template_name) for like, template_name in session.execute(statement)]

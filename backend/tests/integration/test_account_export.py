@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.constants.auth import GOOGLE_PROVIDER
+from app.models.account_ban import AccountBan
 from app.models.game import Game
 from app.models.image import Image, ImageStatus
 from app.models.oauth_account import OAuthAccount
@@ -15,13 +16,16 @@ from tests.integration.conftest import FAKE_IMAGE_BASE_URL
 from tests.integration.helpers import (
     JsonObject,
     add_tile_with_image,
+    confirm_email,
     counted_queries,
+    create_public_template,
     create_room,
     create_template,
     delete_template,
     place_current_in_first_tier,
     play_and_close,
     register,
+    send_report,
     start_game,
 )
 
@@ -87,6 +91,8 @@ def test_the_export_is_a_json_attachment_with_the_account(
     assert body["templates"] == []
     assert body["rooms"] == []
     assert body["games"] == []
+    for kind in ("images", "likes", "favorites", "reports", "bans"):
+        assert body[kind] == []
 
 
 def test_the_export_never_contains_a_password_or_a_token(
@@ -163,6 +169,69 @@ def test_the_export_gives_the_image_url_of_a_tile_unless_moderation_removed_it(
 
 def image_url(image: Image) -> str:
     return f"{FAKE_IMAGE_BASE_URL}/{image.storage_key}"
+
+
+def test_the_export_contains_the_images_uploaded_by_the_account(
+    auth_client: TestClient, db_session: Session, alice: dict[str, str]
+):
+    template_id: str = create_template(auth_client, db_session, alice, tile_count=0)
+    _, visible_image = add_tile_with_image(auth_client, db_session, alice, template_id, "Shown")
+    _, hidden_image = add_tile_with_image(auth_client, db_session, alice, template_id, "Hidden")
+    hidden_image.status = ImageStatus.HIDDEN
+    hidden_image.moderation_reason = "Violence"
+    db_session.flush()
+
+    images: list[JsonObject] = export(auth_client, alice).json()["images"]
+
+    assert [(image["url"], image["status"], image["moderation_reason"]) for image in images] == [
+        (image_url(visible_image), "visible", None),
+        (None, "hidden", "Violence"),
+    ]
+
+
+def test_the_export_contains_the_likes_favorites_and_reports_of_the_account(
+    auth_client: TestClient, db_session: Session, alice: dict[str, str], bob: dict[str, str]
+):
+    template_id: str = create_public_template(auth_client, db_session, bob, BOB_EMAIL)
+    confirm_email(db_session, ALICE_EMAIL)
+    marketplace_template: str = f"/marketplace/templates/{template_id}"
+    assert auth_client.put(f"{marketplace_template}/like", headers=alice).status_code == 200
+    assert auth_client.put(f"{marketplace_template}/favorite", headers=alice).status_code == 200
+    assert send_report(auth_client, "template", template_id, alice, "spam").status_code == 201
+
+    body: JsonObject = export(auth_client, alice).json()
+
+    for kind in ("likes", "favorites"):
+        assert [(entry["template_id"], entry["template_name"]) for entry in body[kind]] == [
+            (template_id, "Food")
+        ]
+    assert [
+        (report["target_type"], report["target_id"], report["reason"], report["status"])
+        for report in body["reports"]
+    ] == [("template", template_id, "spam", "open")]
+
+
+def test_the_export_contains_the_bans_of_the_account_without_the_super_admin(
+    auth_client: TestClient, db_session: Session, alice: dict[str, str]
+):
+    now: datetime = datetime.now(UTC)
+    db_session.add(
+        AccountBan(
+            user_id=stored_user(db_session, ALICE_EMAIL).id,
+            actor_name="Nina",
+            reason="Spam",
+            ends_at=now + timedelta(days=7),
+            lifted_at=now,
+        )
+    )
+    db_session.flush()
+
+    response: Response = export(auth_client, alice)
+
+    bans: list[JsonObject] = response.json()["bans"]
+    assert [(ban["reason"], ban["lifted_at"] is not None) for ban in bans] == [("Spam", True)]
+    assert "Nina" not in response.text
+    assert "actor" not in response.text
 
 
 def test_the_export_contains_the_rooms_where_the_account_has_a_seat(

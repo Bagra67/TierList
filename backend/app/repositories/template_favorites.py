@@ -4,6 +4,7 @@ from sqlalchemy import Select, delete, exists, select
 from sqlalchemy.dialects.postgresql import Insert, insert
 from sqlalchemy.orm import Session
 
+from app.models.template import Template
 from app.models.template_favorite import TemplateFavorite
 
 
@@ -42,3 +43,15 @@ def list_favorited_template_ids(
         TemplateFavorite.user_id == user_id, TemplateFavorite.template_id.in_(template_ids)
     )
     return set(session.scalars(statement))
+
+
+def list_favorites_of_user_with_template_name(
+    session: Session, user_id: uuid.UUID
+) -> list[tuple[TemplateFavorite, str]]:
+    statement: Select[TemplateFavorite, str] = (
+        select(TemplateFavorite, Template.name)
+        .join(Template, Template.id == TemplateFavorite.template_id)
+        .where(TemplateFavorite.user_id == user_id)
+        .order_by(TemplateFavorite.created_at, TemplateFavorite.template_id)
+    )
+    return [(favorite, template_name) for favorite, template_name in session.execute(statement)]

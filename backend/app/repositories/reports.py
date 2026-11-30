@@ -123,3 +123,12 @@ def delete_reports_closed_before(session: Session, limit: datetime) -> int:
         .returning(Report.id)
     )
     return len(session.scalars(statement).all())
+
+
+def list_reports_of_reporter(session: Session, reporter_id: uuid.UUID) -> list[Report]:
+    statement: Select[Report] = (
+        select(Report)
+        .where(Report.reporter_id == reporter_id)
+        .order_by(Report.created_at, Report.id)
+    )
+    return list(session.scalars(statement).all())
