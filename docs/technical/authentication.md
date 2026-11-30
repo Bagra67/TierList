@@ -169,8 +169,12 @@ An account created with Google has no password to ask for. Its confirmation is a
 - `templates`: every owned template, **deleted ones included** until their purge, with tags, tiers and tiles; the image URL of a tile is `null` when moderation removed the image;
 - `rooms`: the rooms where the account has a seat (code, link, status, host or not, template name, join date);
 - `games`: the closed games the account played or hosted, with **only its own final placements**; the results link is `null` when moderation hid the game.
+- `images`: every image uploaded by the account, with its moderation status and reason; the URL is `null` when moderation hid or deleted it;
+- `likes` and `favorites`: the templates of other accounts it liked or kept, with their id and name;
+- `reports`: the reports it sent (content type and id, reason, details, status, dates), without the label of the reported content;
+- `bans`: its bans (reason, dates), without the super admin who decided them.
 
-It never contains the password hash, a token, `token_version`, nor the email or name of another account. The interface language is not exported: the server does not store it.
+It never contains the password hash, a token, `token_version`, nor the email or name of another account. It covers every kind of personal data listed by the privacy policy. The interface language is not exported: the server does not store it.
 
 Two exports of the same account are spaced by `ACCOUNT_EXPORT_COOLDOWN_SECONDS` (60 by default): `users.data_exported_at` keeps the time of the last one, read under a row lock (`SELECT … FOR UPDATE`) so that two simultaneous requests cannot both pass. Too soon, the API answers `429` `account_export_too_soon` with `params.retry_at`. The data is loaded by a fixed number of queries, whatever the number of templates and games (`AccountExportService`, `api/presenters/account_export.py`).
 
