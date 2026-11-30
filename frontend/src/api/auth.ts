@@ -85,7 +85,7 @@ export async function deleteAccount(body: DeleteAccountRequest): Promise<void> {
   setAccessToken(null);
 }
 
-export async function exportAccountData(): Promise<AccountExport> {
+async function exportAccountData(): Promise<AccountExport> {
   return dataOrThrow(await apiClient.GET('/auth/me/export'));
 }
 
