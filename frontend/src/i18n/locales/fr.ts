@@ -202,7 +202,7 @@ export const fr = {
       body: 'Vous pouvez accéder à vos données, les rectifier, les effacer, limiter leur traitement, vous opposer à ce traitement et demander leur portabilité.',
       delete: 'Vous pouvez supprimer votre compte à tout moment depuis le panneau de paramètres.',
       export:
-        'Vous pouvez télécharger une copie de vos données (compte, modèles, salles et parties) au format JSON depuis le panneau de paramètres.',
+        "Vous pouvez télécharger une copie de vos données au format JSON depuis le panneau de paramètres : compte, modèles, salles, parties, images, j'aime, favoris, signalements envoyés et bannissements.",
       request:
         'Pour toute autre demande, écrivez à {{email}} : une réponse vous sera apportée sous un mois.',
       cnil: 'Vous pouvez aussi adresser une réclamation à la CNIL :',
@@ -768,7 +768,7 @@ export const fr = {
     export: {
       download: 'Télécharger mes données',
       downloading: 'Préparation du fichier…',
-      hint: 'Un fichier JSON avec votre compte, vos modèles, vos salles et vos parties.',
+      hint: "Un fichier JSON avec toutes les données de votre compte : modèles, salles, parties, images, j'aime, favoris et signalements.",
       downloaded: 'Données téléchargées.',
       filename: 'tierlist-donnees-{{date}}.json',
     },

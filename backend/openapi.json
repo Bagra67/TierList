@@ -8746,6 +8746,41 @@
             },
             "type": "array",
             "title": "Games"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedImage"
+            },
+            "type": "array",
+            "title": "Images"
+          },
+          "likes": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedTemplateReference"
+            },
+            "type": "array",
+            "title": "Likes"
+          },
+          "favorites": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedTemplateReference"
+            },
+            "type": "array",
+            "title": "Favorites"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedReport"
+            },
+            "type": "array",
+            "title": "Reports"
+          },
+          "bans": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedBan"
+            },
+            "type": "array",
+            "title": "Bans"
           }
         },
         "type": "object",
@@ -8754,7 +8789,12 @@
           "account",
           "templates",
           "rooms",
-          "games"
+          "games",
+          "images",
+          "likes",
+          "favorites",
+          "reports",
+          "bans"
         ],
         "title": "AccountExportResponse",
         "description": "A copy of the personal data of the account (right of access and portability). It never\ncontains a password, a token, nor the email of another account."
@@ -9532,6 +9572,52 @@
         "title": "ExportedAccount",
         "description": "The account itself; `google_emails` are the emails of the linked Google identities."
       },
+      "ExportedBan": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "lifted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifted At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "created_at",
+          "ends_at",
+          "lifted_at"
+        ],
+        "title": "ExportedBan",
+        "description": "A ban of the account; `ends_at` is null for a permanent ban, `lifted_at` is set when a super\nadmin lifted it."
+      },
       "ExportedGame": {
         "properties": {
           "template_name": {
@@ -9585,6 +9671,49 @@
         "title": "ExportedGame",
         "description": "A closed game the account played or hosted; `results_url` is null when moderation hid the\nresults, `placements` is empty when the host did not play."
       },
+      "ExportedImage": {
+        "properties": {
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ImageStatus"
+          },
+          "moderation_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moderation Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "status",
+          "moderation_reason",
+          "created_at"
+        ],
+        "title": "ExportedImage",
+        "description": "An image uploaded by the account; `url` is null when moderation hid or deleted it, and\n`moderation_reason` says why."
+      },
       "ExportedPlacement": {
         "properties": {
           "item_text": {
@@ -9629,6 +9758,64 @@
         ],
         "title": "ExportedPlacement",
         "description": "Where the account placed an item at the end of a game; `tier_name` is null when the item\nwas left out."
+      },
+      "ExportedReport": {
+        "properties": {
+          "target_type": {
+            "$ref": "#/components/schemas/ModerationTargetType"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Id"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ReportReason"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReportStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_type",
+          "target_id",
+          "reason",
+          "details",
+          "status",
+          "created_at",
+          "closed_at"
+        ],
+        "title": "ExportedReport",
+        "description": "A report sent by the account; `target_id` is the id of the reported content."
       },
       "ExportedRoom": {
         "properties": {
@@ -9781,6 +9968,32 @@
         ],
         "title": "ExportedTemplate",
         "description": "A template of the account, deleted ones included until they are purged (`deleted_at`)."
+      },
+      "ExportedTemplateReference": {
+        "properties": {
+          "template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Template Id"
+          },
+          "template_name": {
+            "type": "string",
+            "title": "Template Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_id",
+          "template_name",
+          "created_at"
+        ],
+        "title": "ExportedTemplateReference",
+        "description": "A template of another account that the account liked or added to its favorites."
       },
       "ExportedTier": {
         "properties": {
@@ -11532,6 +11745,15 @@
         ],
         "title": "ReportResponse",
         "description": "The saved report. It tells nothing about its author."
+      },
+      "ReportStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "dismissed",
+          "actioned"
+        ],
+        "title": "ReportStatus"
       },
       "ReportTargetKind": {
         "type": "string",

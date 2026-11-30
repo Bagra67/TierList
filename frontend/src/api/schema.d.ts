@@ -1897,6 +1897,16 @@ export interface components {
             rooms: components["schemas"]["ExportedRoom"][];
             /** Games */
             games: components["schemas"]["ExportedGame"][];
+            /** Images */
+            images: components["schemas"]["ExportedImage"][];
+            /** Likes */
+            likes: components["schemas"]["ExportedTemplateReference"][];
+            /** Favorites */
+            favorites: components["schemas"]["ExportedTemplateReference"][];
+            /** Reports */
+            reports: components["schemas"]["ExportedReport"][];
+            /** Bans */
+            bans: components["schemas"]["ExportedBan"][];
         };
         /**
          * AccountPastBanResponse
@@ -2244,6 +2254,24 @@ export interface components {
             created_at: string;
         };
         /**
+         * ExportedBan
+         * @description A ban of the account; `ends_at` is null for a permanent ban, `lifted_at` is set when a super
+         *     admin lifted it.
+         */
+        ExportedBan: {
+            /** Reason */
+            reason: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Ends At */
+            ends_at: string | null;
+            /** Lifted At */
+            lifted_at: string | null;
+        };
+        /**
          * ExportedGame
          * @description A closed game the account played or hosted; `results_url` is null when moderation hid the
          *     results, `placements` is empty when the host did not play.
@@ -2264,6 +2292,23 @@ export interface components {
             placements: components["schemas"]["ExportedPlacement"][];
         };
         /**
+         * ExportedImage
+         * @description An image uploaded by the account; `url` is null when moderation hid or deleted it, and
+         *     `moderation_reason` says why.
+         */
+        ExportedImage: {
+            /** Url */
+            url: string | null;
+            status: components["schemas"]["ImageStatus"];
+            /** Moderation Reason */
+            moderation_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
          * ExportedPlacement
          * @description Where the account placed an item at the end of a game; `tier_name` is null when the item
          *     was left out.
@@ -2275,6 +2320,29 @@ export interface components {
             item_image_url: string | null;
             /** Tier Name */
             tier_name: string | null;
+        };
+        /**
+         * ExportedReport
+         * @description A report sent by the account; `target_id` is the id of the reported content.
+         */
+        ExportedReport: {
+            target_type: components["schemas"]["ModerationTargetType"];
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            reason: components["schemas"]["ReportReason"];
+            /** Details */
+            details: string | null;
+            status: components["schemas"]["ReportStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Closed At */
+            closed_at: string | null;
         };
         /**
          * ExportedRoom
@@ -2334,6 +2402,24 @@ export interface components {
             deleted_at: string | null;
             /** Deletion Reason */
             deletion_reason: string | null;
+        };
+        /**
+         * ExportedTemplateReference
+         * @description A template of another account that the account liked or added to its favorites.
+         */
+        ExportedTemplateReference: {
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Template Name */
+            template_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * ExportedTier
@@ -3153,6 +3239,11 @@ export interface components {
              */
             id: string;
         };
+        /**
+         * ReportStatus
+         * @enum {string}
+         */
+        ReportStatus: "open" | "dismissed" | "actioned";
         /**
          * ReportTargetKind
          * @description Ce que désigne target_id dans un signalement (US-1.2).
