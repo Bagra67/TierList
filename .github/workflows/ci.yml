@@ -404,6 +404,24 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # The required check of the E2E jobs. When a PR skips them, the matrix is not expanded and GitHub
+  # reports a single "E2E (${{ matrix.browser }})" check, never "E2E (chromium)"…: requiring the
+  # browser checks would block every PR that does not touch the code.
+  e2e-result:
+    name: E2E
+    needs: [playwright-version, e2e]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that every browser passed, or that the PR skipped them
+        env:
+          PLAYWRIGHT_VERSION_RESULT: ${{ needs.playwright-version.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
+        run: |
+          echo "Playwright version: $PLAYWRIGHT_VERSION_RESULT, E2E: $E2E_RESULT"
+          [ "$E2E_RESULT" = success ] \
+            || { [ "$E2E_RESULT" = skipped ] && [ "$PLAYWRIGHT_VERSION_RESULT" = success ]; }
+
   secrets:
     name: Secrets
     runs-on: ubuntu-latest

@@ -34,7 +34,7 @@ The `Changed parts` job (a few seconds) lists the files of the PR through the Gi
 | any other file (`.github/`, `compose.yaml`…)             |    ✓    |    ✓     |
 
 - The `E2E` jobs (one per browser, [testing guide §6](testing.md#6-end-to-end-tests-playwright)) run as soon as `Backend` or `Frontend` runs, since they test both.
-- A **skipped job counts as passed** for the required checks: the rulesets need no change.
+- A **skipped job counts as passed** for the required checks: the rulesets need no change. A skipped **matrix** job is the exception: it reports one check with the unexpanded name (`E2E (${{ matrix.browser }})`), so the `E2E` job, which always runs, is the required check of the browsers.
 - A **push to `develop` or `main` always runs everything**: it deploys staging or creates the release.
 - **When in doubt, everything runs**: an unknown file, an API error or a failed `Changed parts` job.
 - A new kind of file that only one side checks needs a line in the `case` of `ci.yml`, otherwise both jobs run for it (safe, only slower).
