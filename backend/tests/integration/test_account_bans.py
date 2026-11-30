@@ -32,6 +32,7 @@ from tests.integration.helpers import (
     create_template,
     register,
     register_super_admin,
+    stored_user,
 )
 
 pytestmark = pytest.mark.integration
@@ -47,10 +48,6 @@ def nina(auth_client: TestClient, db_session: Session) -> dict[str, str]:
 @pytest.fixture
 def alice(auth_client: TestClient) -> dict[str, str]:
     return register(auth_client, "alice@example.com")
-
-
-def account(db_session: Session, email: str) -> User:
-    return db_session.scalars(select(User).where(User.email == email)).one()
 
 
 def ban(
@@ -91,7 +88,7 @@ def bans_of(db_session: Session, user: User) -> list[AccountBan]:
 def test_a_temporary_ban_signs_the_account_out_and_refuses_its_sign_in_until_the_end(
     auth_client: TestClient, db_session: Session, nina: dict[str, str], alice: dict[str, str]
 ):
-    alice_account: User = account(db_session, "alice@example.com")
+    alice_account: User = stored_user(db_session, "alice@example.com")
     ends_at: datetime = datetime.now(UTC) + timedelta(days=7)
 
     response: Response = ban(auth_client, nina, alice_account.id, ends_at, "  Spam  ")
@@ -128,7 +125,9 @@ def test_a_ban_closes_the_room_channels_of_the_account_and_sets_it_disconnected(
     )
     db_session.execute(update(Participant).values(connected=True))
 
-    assert ban(auth_client, nina, account(db_session, "alice@example.com").id).status_code == 204
+    assert (
+        ban(auth_client, nina, stored_user(db_session, "alice@example.com").id).status_code == 204
+    )
 
     assert room_events.disconnections == [(alice_seat, CHANNEL_CLOSE_NOT_AUTHENTICATED)]
     db_session.expire_all()
@@ -142,7 +141,7 @@ def test_a_ban_closes_the_room_channels_of_the_account_and_sets_it_disconnected(
 def test_a_session_opened_while_the_ban_was_decided_cannot_be_refreshed(
     auth_client: TestClient, db_session: Session, nina: dict[str, str], alice: dict[str, str]
 ):
-    alice_account: User = account(db_session, "alice@example.com")
+    alice_account: User = stored_user(db_session, "alice@example.com")
     assert ban(auth_client, nina, alice_account.id).status_code == 204
     now: datetime = datetime.now(UTC)
     raw_token: str = generate_refresh_token()
@@ -169,7 +168,7 @@ def test_a_session_opened_while_the_ban_was_decided_cannot_be_refreshed(
 def test_a_permanent_ban_has_no_end(
     auth_client: TestClient, db_session: Session, nina: dict[str, str], alice: dict[str, str]
 ):
-    ban(auth_client, nina, account(db_session, "alice@example.com").id)
+    ban(auth_client, nina, stored_user(db_session, "alice@example.com").id)
 
     refused: Response = login(auth_client, "alice@example.com")
 
@@ -181,7 +180,7 @@ def test_a_permanent_ban_has_no_end(
 def test_a_wrong_password_does_not_say_that_the_account_is_banned(
     auth_client: TestClient, db_session: Session, nina: dict[str, str], alice: dict[str, str]
 ):
-    ban(auth_client, nina, account(db_session, "alice@example.com").id)
+    ban(auth_client, nina, stored_user(db_session, "alice@example.com").id)
     auth_client.cookies.clear()
 
     response: Response = auth_client.post(
@@ -195,7 +194,7 @@ def test_a_wrong_password_does_not_say_that_the_account_is_banned(
 def test_a_temporary_ban_ends_by_itself(
     auth_client: TestClient, db_session: Session, nina: dict[str, str], alice: dict[str, str]
 ):
-    alice_account: User = account(db_session, "alice@example.com")
+    alice_account: User = stored_user(db_session, "alice@example.com")
     ban(auth_client, nina, alice_account.id, datetime.now(UTC) + timedelta(days=1))
     [current] = bans_of(db_session, alice_account)
     current.ends_at = datetime.now(UTC) - timedelta(minutes=1)
@@ -207,7 +206,7 @@ def test_a_temporary_ban_ends_by_itself(
 def test_banning_a_banned_account_replaces_its_ban(
     auth_client: TestClient, db_session: Session, nina: dict[str, str], alice: dict[str, str]
 ):
-    alice_account: User = account(db_session, "alice@example.com")
+    alice_account: User = stored_user(db_session, "alice@example.com")
     ban(auth_client, nina, alice_account.id, datetime.now(UTC) + timedelta(days=1))
 
     response: Response = ban(auth_client, nina, alice_account.id)
@@ -276,7 +275,7 @@ def test_two_simultaneous_bans_leave_one_active_ban(migrated_engine: Engine):
 def test_lifting_a_ban_lets_the_account_sign_in_again(
     auth_client: TestClient, db_session: Session, nina: dict[str, str], alice: dict[str, str]
 ):
-    alice_account: User = account(db_session, "alice@example.com")
+    alice_account: User = stored_user(db_session, "alice@example.com")
     ban(auth_client, nina, alice_account.id)
 
     response: Response = lift(auth_client, nina, alice_account.id, "Appeal accepted")
@@ -295,7 +294,7 @@ def test_lifting_a_ban_lets_the_account_sign_in_again(
 def test_lifting_without_an_active_ban_is_refused(
     auth_client: TestClient, db_session: Session, nina: dict[str, str], alice: dict[str, str]
 ):
-    response: Response = lift(auth_client, nina, account(db_session, "alice@example.com").id)
+    response: Response = lift(auth_client, nina, stored_user(db_session, "alice@example.com").id)
 
     assert response.status_code == 409
     assert response.json()["code"] == ErrorCode.ACCOUNT_NOT_BANNED
@@ -307,7 +306,7 @@ def test_a_super_admin_cannot_be_banned_not_even_by_themselves(
 ):
     register_super_admin(auth_client, db_session, "sam@example.com")
 
-    response: Response = ban(auth_client, nina, account(db_session, target).id)
+    response: Response = ban(auth_client, nina, stored_user(db_session, target).id)
 
     assert response.status_code == 409
     assert response.json()["code"] == ErrorCode.CANNOT_BAN_SUPER_ADMIN
@@ -320,7 +319,7 @@ def test_the_end_of_a_ban_must_be_in_the_future(
     response: Response = ban(
         auth_client,
         nina,
-        account(db_session, "alice@example.com").id,
+        stored_user(db_session, "alice@example.com").id,
         datetime.now(UTC) - timedelta(minutes=1),
     )
 
@@ -337,7 +336,7 @@ def test_a_ban_needs_a_reason_of_at_most_500_characters(
     reason: str,
 ):
     response: Response = ban(
-        auth_client, nina, account(db_session, "alice@example.com").id, reason=reason
+        auth_client, nina, stored_user(db_session, "alice@example.com").id, reason=reason
     )
 
     assert response.status_code == 422
@@ -372,7 +371,7 @@ def test_the_ban_routes_require_a_super_admin(
 def test_the_account_page_and_the_search_show_the_active_ban(
     auth_client: TestClient, db_session: Session, nina: dict[str, str], alice: dict[str, str]
 ):
-    alice_account: User = account(db_session, "alice@example.com")
+    alice_account: User = stored_user(db_session, "alice@example.com")
     ends_at: datetime = datetime.now(UTC) + timedelta(days=3)
     ban(auth_client, nina, alice_account.id, ends_at)
 
@@ -392,7 +391,7 @@ def test_the_account_page_and_the_search_show_the_active_ban(
 def test_the_account_page_lists_the_past_bans_newest_first(
     auth_client: TestClient, db_session: Session, nina: dict[str, str], alice: dict[str, str]
 ):
-    alice_account: User = account(db_session, "alice@example.com")
+    alice_account: User = stored_user(db_session, "alice@example.com")
     ban(auth_client, nina, alice_account.id, reason="First, lifted")
     lift(auth_client, nina, alice_account.id)
     ban(auth_client, nina, alice_account.id, reason="Second, replaced")
@@ -420,7 +419,7 @@ def test_the_account_page_lists_the_past_bans_newest_first(
 def test_an_account_never_banned_has_no_past_bans(
     auth_client: TestClient, db_session: Session, nina: dict[str, str], alice: dict[str, str]
 ):
-    alice_account: User = account(db_session, "alice@example.com")
+    alice_account: User = stored_user(db_session, "alice@example.com")
 
     page: JsonObject = auth_client.get(
         f"/moderation/accounts/{alice_account.id}", headers=nina
@@ -433,7 +432,7 @@ def test_an_account_never_banned_has_no_past_bans(
 def test_deleting_the_account_deletes_its_bans(
     auth_client: TestClient, db_session: Session, nina: dict[str, str], alice: dict[str, str]
 ):
-    alice_account: User = account(db_session, "alice@example.com")
+    alice_account: User = stored_user(db_session, "alice@example.com")
     ban(auth_client, nina, alice_account.id, datetime.now(UTC) + timedelta(days=1))
     alice_id: uuid.UUID = alice_account.id
 

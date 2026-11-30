@@ -2,8 +2,8 @@ import { Download } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { type AccountExport, useExportAccountData } from '../api/auth';
-import { downloadJsonFile } from '../browser/downloadJsonFile';
+import { useExportAccountData } from '../api/auth';
+import { downloadFile } from '../browser/downloadFile';
 import { translateError } from '../errors/apiError';
 import { ErrorMessage } from './ErrorMessage';
 import { today } from './localDays';
@@ -16,8 +16,8 @@ export function ExportAccountDataButton() {
 
   function handleClick(): void {
     exportMutation.mutate(undefined, {
-      onSuccess: (accountExport: AccountExport) =>
-        downloadJsonFile(t('account.export.filename', { date: today() }), accountExport),
+      onSuccess: (file: Blob) =>
+        downloadFile(t('account.export.filename', { date: today() }), file),
     });
   }
 

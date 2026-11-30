@@ -29,6 +29,7 @@ from tests.integration.helpers import (
     register,
     register_super_admin,
     send_report,
+    stored_user,
 )
 
 pytestmark = pytest.mark.integration
@@ -49,10 +50,6 @@ def alice(auth_client: TestClient) -> dict[str, str]:
 @pytest.fixture
 def bob(auth_client: TestClient) -> dict[str, str]:
     return register(auth_client, "bob@example.com")
-
-
-def user_named(db_session: Session, name: str) -> User:
-    return db_session.scalars(select(User).where(User.email == f"{name}@example.com")).one()
 
 
 def add_image(db_session: Session, owner: User) -> Image:
@@ -141,7 +138,7 @@ def test_the_reports_are_grouped_by_content_the_most_reported_first(
     nina: dict[str, str],
     alice: dict[str, str],
 ):
-    owner: User = user_named(db_session, "alice")
+    owner: User = stored_user(db_session, "alice@example.com")
     once_id: uuid.UUID = uuid.uuid4()
     twice_id: uuid.UUID = uuid.uuid4()
     add_report(db_session, ModerationTargetType.GAME, once_id, owner, label="Épices")
@@ -197,7 +194,7 @@ def test_a_content_closed_by_another_super_admin_while_the_page_is_read_is_left_
     nina: dict[str, str],
     alice: dict[str, str],
 ):
-    owner: User = user_named(db_session, "alice")
+    owner: User = stored_user(db_session, "alice@example.com")
     kept_id: uuid.UUID = uuid.uuid4()
     closed_id: uuid.UUID = uuid.uuid4()
     add_report(db_session, ModerationTargetType.NICKNAME, kept_id, owner, label="alice")
@@ -259,10 +256,15 @@ def test_the_queue_can_be_filtered_by_owner(
     alice: dict[str, str],
     bob: dict[str, str],
 ):
-    alice_user: User = user_named(db_session, "alice")
+    alice_user: User = stored_user(db_session, "alice@example.com")
     alice_target: uuid.UUID = uuid.uuid4()
     add_report(db_session, ModerationTargetType.GAME, alice_target, alice_user)
-    add_report(db_session, ModerationTargetType.GAME, uuid.uuid4(), user_named(db_session, "bob"))
+    add_report(
+        db_session,
+        ModerationTargetType.GAME,
+        uuid.uuid4(),
+        stored_user(db_session, "bob@example.com"),
+    )
 
     body: JsonObject = queue(auth_client, nina, owner_id=str(alice_user.id))
 
@@ -272,8 +274,13 @@ def test_the_queue_can_be_filtered_by_owner(
 def test_an_image_is_shown_with_its_address_and_a_guest_has_no_owner(
     auth_client: TestClient, db_session: Session, nina: dict[str, str], alice: dict[str, str]
 ):
-    image: Image = add_image(db_session, user_named(db_session, "alice"))
-    add_report(db_session, ModerationTargetType.IMAGE, image.id, user_named(db_session, "alice"))
+    image: Image = add_image(db_session, stored_user(db_session, "alice@example.com"))
+    add_report(
+        db_session,
+        ModerationTargetType.IMAGE,
+        image.id,
+        stored_user(db_session, "alice@example.com"),
+    )
     add_report(db_session, ModerationTargetType.NICKNAME, uuid.uuid4(), None, label="Lou")
 
     contents: list[JsonObject] = queue(auth_client, nina)["contents"]
@@ -288,7 +295,7 @@ def test_an_image_is_shown_with_its_address_and_a_guest_has_no_owner(
 def test_the_queue_never_says_who_reported(
     auth_client: TestClient, db_session: Session, nina: dict[str, str], bob: dict[str, str]
 ):
-    reporter: User = user_named(db_session, "bob")
+    reporter: User = stored_user(db_session, "bob@example.com")
     report: Report = add_report(db_session, ModerationTargetType.GAME, uuid.uuid4())
     browser_hash: str | None = report.reporter_browser_hash
     other: Report = add_report(db_session, ModerationTargetType.GAME, uuid.uuid4())
@@ -306,7 +313,7 @@ def test_the_queue_never_says_who_reported(
 def test_the_number_of_queries_does_not_grow_with_the_page(
     auth_client: TestClient, db_session: Session, nina: dict[str, str], alice: dict[str, str]
 ):
-    owner: User = user_named(db_session, "alice")
+    owner: User = stored_user(db_session, "alice@example.com")
     for _ in range(10):
         image: Image = add_image(db_session, owner)
         add_report(db_session, ModerationTargetType.IMAGE, image.id, owner)
@@ -402,7 +409,7 @@ def test_removing_an_image_closes_its_reports_wherever_it_is_decided(
     alice: dict[str, str],
     action: str,
 ):
-    owner: User = user_named(db_session, "alice")
+    owner: User = stored_user(db_session, "alice@example.com")
     image: Image = add_image(db_session, owner)
     stored_images[image.storage_key] = b"webp"
     report: Report = add_report(db_session, ModerationTargetType.IMAGE, image.id, owner)
@@ -427,7 +434,7 @@ def test_unhiding_an_image_does_not_touch_its_reports(
     nina: dict[str, str],
     alice: dict[str, str],
 ):
-    owner: User = user_named(db_session, "alice")
+    owner: User = stored_user(db_session, "alice@example.com")
     image: Image = add_image(db_session, owner)
     stored_images[image.storage_key] = b"webp"
     hide: Response = auth_client.post(
@@ -448,7 +455,7 @@ def test_unhiding_an_image_does_not_touch_its_reports(
 def test_banning_an_account_leaves_the_reports_on_its_content_open(
     auth_client: TestClient, db_session: Session, nina: dict[str, str], alice: dict[str, str]
 ):
-    owner: User = user_named(db_session, "alice")
+    owner: User = stored_user(db_session, "alice@example.com")
     report: Report = add_report(db_session, ModerationTargetType.NICKNAME, owner.id, owner)
 
     response: Response = auth_client.post(

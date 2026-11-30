@@ -15,6 +15,7 @@ from tests.integration.helpers import (
     board,
     create_room,
     create_template,
+    join_room,
     next_item,
     place_current_in_first_tier,
     register,
@@ -40,10 +41,6 @@ def bob(auth_client: TestClient) -> dict[str, str]:
 def alice_room(auth_client: TestClient, db_session: Session, alice: dict[str, str]) -> JsonObject:
     template_id: str = create_template(auth_client, db_session, alice, tile_count=TILE_COUNT)
     return create_room(auth_client, alice, template_id)
-
-
-def join(client: TestClient, code: str, headers: dict[str, str]) -> Response:
-    return client.post(f"/rooms/{code}/join", headers=headers)
 
 
 def your_seat(room: JsonObject) -> str:
@@ -78,7 +75,7 @@ def test_an_account_finds_its_ranking_and_the_current_round_when_coming_back(
     alice_room: JsonObject,
 ):
     code: str = alice_room["code"]
-    joined: JsonObject = join(auth_client, code, bob).json()
+    joined: JsonObject = join_room(auth_client, code, bob).json()
     started: JsonObject = start_game(auth_client, code, alice)
     place_current_in_first_tier(auth_client, started, bob)
     bob_seat: str = your_seat(joined)
@@ -86,7 +83,7 @@ def test_an_account_finds_its_ranking_and_the_current_round_when_coming_back(
     next_item(auth_client, code, alice)
     version: int = next_item(auth_client, code, alice)["version"]
 
-    comeback: Response = join(auth_client, code, bob)
+    comeback: Response = join_room(auth_client, code, bob)
 
     assert comeback.status_code == 200
     room: JsonObject = auth_client.get(f"/rooms/{code}", headers=bob).json()
@@ -105,7 +102,7 @@ def test_a_participant_comes_back_to_a_game_whose_arrivals_are_locked(
     alice_room: JsonObject,
 ):
     code: str = alice_room["code"]
-    join(auth_client, code, bob)
+    join_room(auth_client, code, bob)
     start_game(auth_client, code, alice)
     locked: Response = auth_client.patch(
         f"/rooms/{code}/settings", json={"late_arrivals_allowed": False}, headers=alice
@@ -113,8 +110,8 @@ def test_a_participant_comes_back_to_a_game_whose_arrivals_are_locked(
     assert locked.status_code == 200
     carol: dict[str, str] = register(auth_client, "carol@example.com")
 
-    assert join(auth_client, code, bob).status_code == 200
-    newcomer: Response = join(auth_client, code, carol)
+    assert join_room(auth_client, code, bob).status_code == 200
+    newcomer: Response = join_room(auth_client, code, carol)
     assert newcomer.status_code == 409
     assert newcomer.json()["code"] == ErrorCode.ROOM_LOCKED
 
@@ -157,7 +154,7 @@ def test_a_late_joiner_during_the_cooldown_is_absent_for_every_round(
     for _ in range(TILE_COUNT):
         next_item(auth_client, code, alice)
 
-    joined: Response = join(auth_client, code, bob)
+    joined: Response = join_room(auth_client, code, bob)
 
     assert joined.status_code == 200
     assert joined.json()["game"]["status"] == "cooldown"

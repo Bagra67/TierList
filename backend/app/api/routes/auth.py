@@ -44,6 +44,7 @@ from app.constants.auth import (
 from app.constants.error_codes import ErrorCode
 from app.core.config import Settings
 from app.core.errors import ErrorResponse
+from app.core.json_file import IndentedJSONResponse
 from app.core.security import create_ban_notice_token
 from app.exceptions.auth import (
     AccountBannedError,
@@ -252,7 +253,11 @@ def _account_export_too_soon(exc: AccountExportTooSoonError) -> AppHTTPException
     )
 
 
-@router.get("/me/export", responses={**UNAUTHORIZED_RESPONSE, **ACCOUNT_EXPORT_TOO_SOON_RESPONSE})
+@router.get(
+    "/me/export",
+    response_class=IndentedJSONResponse,
+    responses={**UNAUTHORIZED_RESPONSE, **ACCOUNT_EXPORT_TOO_SOON_RESPONSE},
+)
 def export_account_data(
     user: CurrentUserDep,
     response: Response,
