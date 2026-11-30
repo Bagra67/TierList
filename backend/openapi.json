@@ -381,6 +381,63 @@
         ]
       }
     },
+    "/auth/me/export": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Export Account Data",
+        "description": "A copy of the personal data of the signed-in account, as a JSON file to download. Two\nexports of the same account are spaced by a delay: before its end, the answer is 429 with the\n`retry_at` date.",
+        "operationId": "export_account_data_auth_me_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountExportResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Data of the account exported too recently",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/auth/email/verification": {
       "post": {
         "tags": [
@@ -8659,6 +8716,49 @@
         "title": "AccountBanResponse",
         "description": "The active ban of an account."
       },
+      "AccountExportResponse": {
+        "properties": {
+          "exported_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Exported At"
+          },
+          "account": {
+            "$ref": "#/components/schemas/ExportedAccount"
+          },
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedTemplate"
+            },
+            "type": "array",
+            "title": "Templates"
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRoom"
+            },
+            "type": "array",
+            "title": "Rooms"
+          },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedGame"
+            },
+            "type": "array",
+            "title": "Games"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exported_at",
+          "account",
+          "templates",
+          "rooms",
+          "games"
+        ],
+        "title": "AccountExportResponse",
+        "description": "A copy of the personal data of the account (right of access and portability). It never\ncontains a password, a token, nor the email of another account."
+      },
       "AccountPastBanResponse": {
         "properties": {
           "created_at": {
@@ -9370,6 +9470,373 @@
           "code"
         ],
         "title": "ErrorResponse"
+      },
+      "ExportedAccount": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "has_password": {
+            "type": "boolean",
+            "title": "Has Password"
+          },
+          "email_verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Verified At"
+          },
+          "google_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Google Email"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "role",
+          "has_password",
+          "email_verified_at",
+          "google_email",
+          "created_at"
+        ],
+        "title": "ExportedAccount",
+        "description": "The account itself; `google_email` is the email of the linked Google account, if any."
+      },
+      "ExportedGame": {
+        "properties": {
+          "template_name": {
+            "type": "string",
+            "title": "Template Name"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "results_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Results Url"
+          },
+          "placements": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedPlacement"
+            },
+            "type": "array",
+            "title": "Placements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_name",
+          "started_at",
+          "closed_at",
+          "results_url",
+          "placements"
+        ],
+        "title": "ExportedGame",
+        "description": "A closed game the account played or hosted; `results_url` is null when moderation hid the\nresults, `placements` is empty when the host did not play."
+      },
+      "ExportedPlacement": {
+        "properties": {
+          "item_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Text"
+          },
+          "item_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Image Url"
+          },
+          "tier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tier Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_text",
+          "item_image_url",
+          "tier_name"
+        ],
+        "title": "ExportedPlacement",
+        "description": "Where the account placed an item at the end of a game; `tier_name` is null when the item\nwas left out."
+      },
+      "ExportedRoom": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RoomStatus"
+          },
+          "is_host": {
+            "type": "boolean",
+            "title": "Is Host"
+          },
+          "template_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Name"
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Joined At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "url",
+          "status",
+          "is_host",
+          "template_name",
+          "joined_at"
+        ],
+        "title": "ExportedRoom",
+        "description": "A room where the account has a seat; `is_host` is true when the account is its host."
+      },
+      "ExportedTemplate": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/TemplateVisibility"
+          },
+          "moderation": {
+            "$ref": "#/components/schemas/TemplateModeration"
+          },
+          "moderation_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moderation Reason"
+          },
+          "forks_allowed": {
+            "type": "boolean",
+            "title": "Forks Allowed"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedTier"
+            },
+            "type": "array",
+            "title": "Tiers"
+          },
+          "tiles": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedTile"
+            },
+            "type": "array",
+            "title": "Tiles"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
+          },
+          "deletion_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deletion Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "visibility",
+          "moderation",
+          "moderation_reason",
+          "forks_allowed",
+          "tags",
+          "tiers",
+          "tiles",
+          "created_at",
+          "updated_at",
+          "deleted_at",
+          "deletion_reason"
+        ],
+        "title": "ExportedTemplate",
+        "description": "A template of the account, deleted ones included until they are purged (`deleted_at`)."
+      },
+      "ExportedTier": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "color"
+        ],
+        "title": "ExportedTier",
+        "description": "A tier of a template."
+      },
+      "ExportedTile": {
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "image_url"
+        ],
+        "title": "ExportedTile",
+        "description": "A tile of a template; `image_url` is null without an image or when moderation removed it."
       },
       "FavoriteStateResponse": {
         "properties": {

@@ -24,6 +24,7 @@ class ErrorCode(StrEnum):
     INVALID_TOKEN = "invalid_token"
     PASSWORD_TOO_SHORT = "password_too_short"
     EMAIL_NOT_VERIFIED = "email_not_verified"
+    ACCOUNT_EXPORT_TOO_SOON = "account_export_too_soon"
 
     TEMPLATE_NOT_FOUND = "template_not_found"
     TEMPLATE_HAS_NO_TILES = "template_has_no_tiles"

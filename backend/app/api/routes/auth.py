@@ -6,17 +6,22 @@ from fastapi import APIRouter, BackgroundTasks, Cookie, Query, Response
 from fastapi.responses import RedirectResponse
 
 from app.api.dependencies import (
+    AccountExportServiceDep,
     AuthServiceDep,
     CurrentSessionDep,
     CurrentUserDep,
     EmailSenderDep,
     GameServiceDep,
     GoogleClientDep,
+    ImageStorageDep,
     SettingsDep,
 )
-from app.api.responses import UNAUTHORIZED_RESPONSE
+from app.api.presenters.account_export import account_export_response
+from app.api.responses import ACCOUNT_EXPORT_TOO_SOON_RESPONSE, UNAUTHORIZED_RESPONSE
 from app.constants import messages
 from app.constants.auth import (
+    ACCOUNT_EXPORT_CACHE_CONTROL,
+    ACCOUNT_EXPORT_FILENAME,
     CONFIRM_PARAM,
     DELETE_ACCOUNT_STEP,
     FRONTEND_HOME,
@@ -42,6 +47,7 @@ from app.core.errors import ErrorResponse
 from app.core.security import create_ban_notice_token
 from app.exceptions.auth import (
     AccountBannedError,
+    AccountExportTooSoonError,
     EmailAlreadyRegisteredError,
     GoogleEmailNotVerifiedError,
     IncorrectPasswordError,
@@ -53,6 +59,7 @@ from app.exceptions.auth import (
 )
 from app.exceptions.google import GoogleAuthError
 from app.exceptions.http import AppHTTPException
+from app.schemas.account_export import AccountExportResponse
 from app.schemas.auth import (
     DeleteAccountRequest,
     EmailVerificationRequest,
@@ -64,6 +71,7 @@ from app.schemas.auth import (
     UserResponse,
     VerifyEmailRequest,
 )
+from app.services.account_export import AccountExport
 from app.services.auth import IssuedTokens
 from app.services.google_oauth import GoogleLoginAttempt
 
@@ -232,6 +240,36 @@ def logout(
 def me(user: CurrentUserDep) -> UserResponse:
     """The signed-in account."""
     return UserResponse.model_validate(user)
+
+
+def _account_export_too_soon(exc: AccountExportTooSoonError) -> AppHTTPException:
+    retry_at: str = exc.retry_at.isoformat()
+    return AppHTTPException(
+        status_code=429,
+        code=ErrorCode.ACCOUNT_EXPORT_TOO_SOON,
+        detail=messages.ACCOUNT_EXPORT_TOO_SOON.format(retry_at=retry_at),
+        params={"retry_at": retry_at},
+    )
+
+
+@router.get("/me/export", responses={**UNAUTHORIZED_RESPONSE, **ACCOUNT_EXPORT_TOO_SOON_RESPONSE})
+def export_account_data(
+    user: CurrentUserDep,
+    response: Response,
+    service: AccountExportServiceDep,
+    storage: ImageStorageDep,
+    settings: SettingsDep,
+) -> AccountExportResponse:
+    """A copy of the personal data of the signed-in account, as a JSON file to download. Two
+    exports of the same account are spaced by a delay: before its end, the answer is 429 with the
+    `retry_at` date."""
+    try:
+        export: AccountExport = service.export(user)
+    except AccountExportTooSoonError as exc:
+        raise _account_export_too_soon(exc) from exc
+    response.headers["Content-Disposition"] = f'attachment; filename="{ACCOUNT_EXPORT_FILENAME}"'
+    response.headers["Cache-Control"] = ACCOUNT_EXPORT_CACHE_CONTROL
+    return account_export_response(export, storage, settings.frontend_base_url)
 
 
 @router.post("/email/verification", status_code=204, responses=UNAUTHORIZED_RESPONSE)

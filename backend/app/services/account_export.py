@@ -1,0 +1,64 @@
+import logging
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy.orm import Session
+
+from app.constants.auth import GOOGLE_PROVIDER
+from app.core.config import Settings
+from app.exceptions.auth import AccountExportTooSoonError
+from app.models.game import Game
+from app.models.participant import Participant
+from app.models.template import Template
+from app.models.user import User
+from app.repositories import games as game_repository
+from app.repositories import oauth_accounts as oauth_account_repository
+from app.repositories import rooms as room_repository
+from app.repositories import templates as template_repository
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class AccountExport:
+    user: User
+    google_email: str | None
+    templates: list[Template]
+    seats: list[Participant]
+    games: list[Game]
+
+
+class AccountExportService:
+    def __init__(self, session: Session, settings: Settings) -> None:
+        self._session = session
+        self._settings = settings
+
+    def export(self, user: User) -> AccountExport:
+        self._record_export(user)
+        return AccountExport(
+            user=user,
+            google_email=oauth_account_repository.get_oauth_account_email(
+                self._session, user.id, GOOGLE_PROVIDER
+            ),
+            templates=template_repository.list_all_owned_templates_with_content(
+                self._session, user.id
+            ),
+            seats=room_repository.list_seats_of_user_with_room(self._session, user.id),
+            games=game_repository.list_closed_games_of_user_with_own_placements(
+                self._session, user.id
+            ),
+        )
+
+    def _record_export(self, user: User) -> None:
+        self._session.refresh(user, with_for_update=True)
+        now: datetime = datetime.now(UTC)
+        exported_at: datetime | None = user.data_exported_at
+        if exported_at is not None:
+            retry_at: datetime = exported_at + timedelta(
+                seconds=self._settings.account_export_cooldown_seconds
+            )
+            if now < retry_at:
+                raise AccountExportTooSoonError(retry_at)
+        user.data_exported_at = now
+        self._session.commit()
+        logger.info("Données du compte exportées : user_id=%s", user.id)

@@ -20,6 +20,7 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     verification_email_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     password_reset_email_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    data_exported_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     token_version: Mapped[int] = mapped_column(default=0, server_default=text("0"))
     role: Mapped[UserRole] = mapped_column(
         text_enum(UserRole, "user_role"), default=UserRole.USER, server_default=UserRole.USER

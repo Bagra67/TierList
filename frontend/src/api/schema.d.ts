@@ -116,6 +116,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Account Data
+         * @description A copy of the personal data of the signed-in account, as a JSON file to download. Two
+         *     exports of the same account are spaced by a delay: before its end, the answer is 429 with the
+         *     `retry_at` date.
+         */
+        get: operations["export_account_data_auth_me_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/email/verification": {
         parameters: {
             query?: never;
@@ -1858,6 +1880,25 @@ export interface components {
             actor_name: string;
         };
         /**
+         * AccountExportResponse
+         * @description A copy of the personal data of the account (right of access and portability). It never
+         *     contains a password, a token, nor the email of another account.
+         */
+        AccountExportResponse: {
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            account: components["schemas"]["ExportedAccount"];
+            /** Templates */
+            templates: components["schemas"]["ExportedTemplate"][];
+            /** Rooms */
+            rooms: components["schemas"]["ExportedRoom"][];
+            /** Games */
+            games: components["schemas"]["ExportedGame"][];
+        };
+        /**
          * AccountPastBanResponse
          * @description A ban that was lifted, replaced by another one or that reached its end: lifted_at is empty in
          *     the last case.
@@ -2174,6 +2215,145 @@ export interface components {
             } | null;
             /** Errors */
             errors?: components["schemas"]["FieldError"][] | null;
+        };
+        /**
+         * ExportedAccount
+         * @description The account itself; `google_email` is the email of the linked Google account, if any.
+         */
+        ExportedAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Display Name */
+            display_name: string;
+            role: components["schemas"]["UserRole"];
+            /** Has Password */
+            has_password: boolean;
+            /** Email Verified At */
+            email_verified_at: string | null;
+            /** Google Email */
+            google_email: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ExportedGame
+         * @description A closed game the account played or hosted; `results_url` is null when moderation hid the
+         *     results, `placements` is empty when the host did not play.
+         */
+        ExportedGame: {
+            /** Template Name */
+            template_name: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Closed At */
+            closed_at: string | null;
+            /** Results Url */
+            results_url: string | null;
+            /** Placements */
+            placements: components["schemas"]["ExportedPlacement"][];
+        };
+        /**
+         * ExportedPlacement
+         * @description Where the account placed an item at the end of a game; `tier_name` is null when the item
+         *     was left out.
+         */
+        ExportedPlacement: {
+            /** Item Text */
+            item_text: string | null;
+            /** Item Image Url */
+            item_image_url: string | null;
+            /** Tier Name */
+            tier_name: string | null;
+        };
+        /**
+         * ExportedRoom
+         * @description A room where the account has a seat; `is_host` is true when the account is its host.
+         */
+        ExportedRoom: {
+            /** Code */
+            code: string;
+            /** Url */
+            url: string;
+            status: components["schemas"]["RoomStatus"];
+            /** Is Host */
+            is_host: boolean;
+            /** Template Name */
+            template_name: string | null;
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+        };
+        /**
+         * ExportedTemplate
+         * @description A template of the account, deleted ones included until they are purged (`deleted_at`).
+         */
+        ExportedTemplate: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            visibility: components["schemas"]["TemplateVisibility"];
+            moderation: components["schemas"]["TemplateModeration"];
+            /** Moderation Reason */
+            moderation_reason: string | null;
+            /** Forks Allowed */
+            forks_allowed: boolean;
+            /** Tags */
+            tags: string[];
+            /** Tiers */
+            tiers: components["schemas"]["ExportedTier"][];
+            /** Tiles */
+            tiles: components["schemas"]["ExportedTile"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Deleted At */
+            deleted_at: string | null;
+            /** Deletion Reason */
+            deletion_reason: string | null;
+        };
+        /**
+         * ExportedTier
+         * @description A tier of a template.
+         */
+        ExportedTier: {
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+        };
+        /**
+         * ExportedTile
+         * @description A tile of a template; `image_url` is null without an image or when moderation removed it.
+         */
+        ExportedTile: {
+            /** Text */
+            text: string | null;
+            /** Image Url */
+            image_url: string | null;
         };
         /**
          * FavoriteStateResponse
@@ -4078,6 +4258,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_account_data_auth_me_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountExportResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Data of the account exported too recently */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Internal server error */

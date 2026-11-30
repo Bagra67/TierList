@@ -69,6 +69,20 @@ def test_the_template_creation_limit_must_be_positive(invalid_value: int) -> Non
         make_settings(templates_created_per_hour_max=invalid_value)
 
 
+def test_the_data_of_an_account_is_exported_at_most_once_a_minute_by_default(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("ACCOUNT_EXPORT_COOLDOWN_SECONDS", raising=False)
+
+    assert make_settings().account_export_cooldown_seconds == 60
+
+
+@pytest.mark.parametrize("invalid_value", [0, -1])
+def test_the_account_export_cooldown_must_be_positive(invalid_value: int) -> None:
+    with pytest.raises(ValidationError):
+        make_settings(account_export_cooldown_seconds=invalid_value)
+
+
 def test_image_storage_defaults_to_the_development_bucket_without_credentials() -> None:
     settings: Settings = make_settings()
 
