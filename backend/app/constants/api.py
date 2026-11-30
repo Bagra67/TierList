@@ -7,3 +7,4 @@ FRONTEND_NO_CACHE = "no-cache"
 FRONTEND_HEAD_END = "</head>"
 FRONTEND_CLIENT_CONFIG_ELEMENT_ID = "tierlist-client-config"
 CONTENT_LENGTH_HEADER = b"content-length"
+JSON_FILE_INDENT = 2

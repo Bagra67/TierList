@@ -82,6 +82,7 @@ def test_the_export_is_a_json_attachment_with_the_account(
     assert response.status_code == 200
     assert response.headers["content-disposition"] == 'attachment; filename="tierlist-data.json"'
     assert response.headers["cache-control"] == "no-store"
+    assert response.text.startswith('{\n  "exported_at": ')
     body: JsonObject = response.json()
     assert body["account"]["email"] == ALICE_EMAIL
     assert body["account"]["has_password"] is True
