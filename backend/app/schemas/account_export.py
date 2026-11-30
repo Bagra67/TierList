@@ -3,7 +3,16 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
-from app.models.enums import RoomStatus, TemplateModeration, TemplateVisibility, UserRole
+from app.models.enums import (
+    ModerationTargetType,
+    ReportReason,
+    ReportStatus,
+    RoomStatus,
+    TemplateModeration,
+    TemplateVisibility,
+    UserRole,
+)
+from app.models.image import ImageStatus
 
 
 class ExportedAccount(BaseModel):
@@ -82,6 +91,46 @@ class ExportedGame(BaseModel):
     placements: list[ExportedPlacement]
 
 
+class ExportedImage(BaseModel):
+    """An image uploaded by the account; `url` is null when moderation hid or deleted it, and
+    `moderation_reason` says why."""
+
+    url: str | None
+    status: ImageStatus
+    moderation_reason: str | None
+    created_at: datetime
+
+
+class ExportedTemplateReference(BaseModel):
+    """A template of another account that the account liked or added to its favorites."""
+
+    template_id: uuid.UUID
+    template_name: str
+    created_at: datetime
+
+
+class ExportedReport(BaseModel):
+    """A report sent by the account; `target_id` is the id of the reported content."""
+
+    target_type: ModerationTargetType
+    target_id: uuid.UUID
+    reason: ReportReason
+    details: str | None
+    status: ReportStatus
+    created_at: datetime
+    closed_at: datetime | None
+
+
+class ExportedBan(BaseModel):
+    """A ban of the account; `ends_at` is null for a permanent ban, `lifted_at` is set when a super
+    admin lifted it."""
+
+    reason: str
+    created_at: datetime
+    ends_at: datetime | None
+    lifted_at: datetime | None
+
+
 class AccountExportResponse(BaseModel):
     """A copy of the personal data of the account (right of access and portability). It never
     contains a password, a token, nor the email of another account."""
@@ -91,3 +140,8 @@ class AccountExportResponse(BaseModel):
     templates: list[ExportedTemplate]
     rooms: list[ExportedRoom]
     games: list[ExportedGame]
+    images: list[ExportedImage]
+    likes: list[ExportedTemplateReference]
+    favorites: list[ExportedTemplateReference]
+    reports: list[ExportedReport]
+    bans: list[ExportedBan]
