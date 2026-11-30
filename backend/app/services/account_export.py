@@ -21,8 +21,9 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class AccountExport:
+    exported_at: datetime
     user: User
-    google_email: str | None
+    google_emails: list[str]
     templates: list[Template]
     seats: list[Participant]
     games: list[Game]
@@ -34,10 +35,11 @@ class AccountExportService:
         self._settings = settings
 
     def export(self, user: User) -> AccountExport:
-        self._record_export(user)
+        exported_at: datetime = self._record_export(user)
         return AccountExport(
+            exported_at=exported_at,
             user=user,
-            google_email=oauth_account_repository.get_oauth_account_email(
+            google_emails=oauth_account_repository.list_oauth_account_emails(
                 self._session, user.id, GOOGLE_PROVIDER
             ),
             templates=template_repository.list_all_owned_templates_with_content(
@@ -49,7 +51,7 @@ class AccountExportService:
             ),
         )
 
-    def _record_export(self, user: User) -> None:
+    def _record_export(self, user: User) -> datetime:
         self._session.refresh(user, with_for_update=True)
         now: datetime = datetime.now(UTC)
         exported_at: datetime | None = user.data_exported_at
@@ -62,3 +64,4 @@ class AccountExportService:
         user.data_exported_at = now
         self._session.commit()
         logger.info("Données du compte exportées : user_id=%s", user.id)
+        return now

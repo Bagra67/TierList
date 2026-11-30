@@ -18,11 +18,13 @@ def get_user_by_oauth_account(
     return session.scalars(statement).one_or_none()
 
 
-def get_oauth_account_email(session: Session, user_id: uuid.UUID, provider: str) -> str | None:
-    statement = select(OAuthAccount.email).where(
-        OAuthAccount.user_id == user_id, OAuthAccount.provider == provider
+def list_oauth_account_emails(session: Session, user_id: uuid.UUID, provider: str) -> list[str]:
+    statement = (
+        select(OAuthAccount.email)
+        .where(OAuthAccount.user_id == user_id, OAuthAccount.provider == provider)
+        .order_by(OAuthAccount.created_at, OAuthAccount.id)
     )
-    return session.scalars(statement).one_or_none()
+    return list(session.scalars(statement).all())
 
 
 def add_oauth_account(session: Session, oauth_account: OAuthAccount) -> None:

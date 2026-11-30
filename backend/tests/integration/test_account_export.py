@@ -1,4 +1,3 @@
-from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -42,17 +41,19 @@ def bob(auth_client: TestClient) -> dict[str, str]:
     return register(auth_client, BOB_EMAIL)
 
 
-@pytest.fixture
-def without_cooldown(override_settings: Callable[..., None]) -> None:
-    override_settings(account_export_cooldown_seconds=0)
-
-
 def export(client: TestClient, headers: dict[str, str]) -> Response:
     return client.get("/auth/me/export", headers=headers)
 
 
 def stored_user(db_session: Session, email: str) -> User:
     return db_session.scalars(select(User).where(User.email == email)).one()
+
+
+def end_export_cooldown(db_session: Session, email: str) -> None:
+    user: User = stored_user(db_session, email)
+    if user.data_exported_at is not None:
+        user.data_exported_at -= timedelta(hours=1)
+        db_session.flush()
 
 
 def play_a_game(
@@ -82,7 +83,7 @@ def test_the_export_is_a_json_attachment_with_the_account(
     body: JsonObject = response.json()
     assert body["account"]["email"] == ALICE_EMAIL
     assert body["account"]["has_password"] is True
-    assert body["account"]["google_email"] is None
+    assert body["account"]["google_emails"] == []
     assert body["templates"] == []
     assert body["rooms"] == []
     assert body["games"] == []
@@ -98,7 +99,7 @@ def test_the_export_never_contains_a_password_or_a_token(
     assert alice["Authorization"].removeprefix("Bearer ") not in text
 
 
-def test_the_export_gives_the_email_of_the_linked_google_account(
+def test_the_export_gives_the_emails_of_the_linked_google_identities(
     auth_client: TestClient, db_session: Session, alice: dict[str, str]
 ):
     db_session.add(
@@ -110,10 +111,19 @@ def test_the_export_gives_the_email_of_the_linked_google_account(
         )
     )
     db_session.flush()
+    db_session.add(
+        OAuthAccount(
+            user_id=stored_user(db_session, ALICE_EMAIL).id,
+            provider=GOOGLE_PROVIDER,
+            provider_subject="second-google-subject",
+            email="alice@example.com",
+        )
+    )
+    db_session.flush()
 
     body: JsonObject = export(auth_client, alice).json()
 
-    assert body["account"]["google_email"] == "alice@gmail.com"
+    assert body["account"]["google_emails"] == ["alice@gmail.com", "alice@example.com"]
 
 
 def test_the_export_contains_the_templates_deleted_ones_included(
@@ -220,15 +230,11 @@ def test_a_second_export_too_soon_is_refused_until_the_delay_is_over(
     retry_at: datetime = datetime.fromisoformat(body["params"]["retry_at"])
     assert retry_at > datetime.now(UTC)
 
-    user: User = stored_user(db_session, ALICE_EMAIL)
-    assert user.data_exported_at is not None
-    user.data_exported_at -= timedelta(hours=1)
-    db_session.flush()
+    end_export_cooldown(db_session, ALICE_EMAIL)
 
     assert export(auth_client, alice).status_code == 200
 
 
-@pytest.mark.usefixtures("without_cooldown")
 def test_the_number_of_queries_does_not_grow_with_the_templates_and_games(
     auth_client: TestClient, db_session: Session, alice: dict[str, str], bob: dict[str, str]
 ):
@@ -239,6 +245,7 @@ def test_the_number_of_queries_does_not_grow_with_the_templates_and_games(
     for _ in range(3):
         create_template(auth_client, db_session, alice, tile_count=2)
         play_a_game(auth_client, alice, [alice, bob], room)
+        end_export_cooldown(db_session, ALICE_EMAIL)
         with counted_queries(db_session) as statements:
             assert export(auth_client, alice).status_code == 200
         counts.append(len(statements))

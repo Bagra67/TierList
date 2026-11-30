@@ -9505,16 +9505,12 @@
             ],
             "title": "Email Verified At"
           },
-          "google_email": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Google Email"
+          "google_emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Google Emails"
           },
           "created_at": {
             "type": "string",
@@ -9530,11 +9526,11 @@
           "role",
           "has_password",
           "email_verified_at",
-          "google_email",
+          "google_emails",
           "created_at"
         ],
         "title": "ExportedAccount",
-        "description": "The account itself; `google_email` is the email of the linked Google account, if any."
+        "description": "The account itself; `google_emails` are the emails of the linked Google identities."
       },
       "ExportedGame": {
         "properties": {
