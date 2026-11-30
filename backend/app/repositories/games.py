@@ -1,12 +1,13 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Exists, ScalarSelect, Select, func, or_, select, update
+from sqlalchemy import ColumnElement, Exists, ScalarSelect, Select, func, or_, select, update
 from sqlalchemy.orm import Session, selectinload, with_expression
 
-from app.models.enums import GameStatus
+from app.models.enums import GameStatus, PlacementPhase
 from app.models.game import Game
 from app.models.game_player import GamePlayer
+from app.models.placement import Placement
 from app.models.round import Round
 from app.models.snapshot_tile import SnapshotTile
 from app.models.template_snapshot import TemplateSnapshot
@@ -20,21 +21,49 @@ def player_count_expression() -> ScalarSelect[int]:
     return select(func.count(GamePlayer.id)).where(GamePlayer.game_id == Game.id).scalar_subquery()
 
 
-def list_history(session: Session, user_id: uuid.UUID, limit: int, offset: int) -> list[Game]:
+def _played_or_hosted_by(user_id: uuid.UUID) -> ColumnElement[bool]:
     is_player: Exists = (
         select(GamePlayer.id)
         .where(GamePlayer.game_id == Game.id, GamePlayer.user_id == user_id)
         .exists()
     )
+    return or_(Game.admin_id == user_id, is_player)
+
+
+def list_history(session: Session, user_id: uuid.UUID, limit: int, offset: int) -> list[Game]:
     statement: Select[Game] = (
         select(Game)
-        .where(Game.status == GameStatus.CLOSED, or_(Game.admin_id == user_id, is_player))
+        .where(Game.status == GameStatus.CLOSED, _played_or_hosted_by(user_id))
         .order_by(Game.closed_at.desc(), Game.id)
         .limit(limit)
         .offset(offset)
         .options(
             selectinload(Game.snapshot),
             with_expression(Game.player_count, player_count_expression()),
+        )
+    )
+    return list(session.scalars(statement).all())
+
+
+def list_closed_games_of_user_with_own_placements(
+    session: Session, user_id: uuid.UUID
+) -> list[Game]:
+    player_ids_of_user: Select[uuid.UUID] = select(GamePlayer.id).where(
+        GamePlayer.user_id == user_id
+    )
+    statement: Select[Game] = (
+        select(Game)
+        .where(Game.status == GameStatus.CLOSED, _played_or_hosted_by(user_id))
+        .order_by(Game.closed_at.desc(), Game.id)
+        .options(
+            selectinload(Game.snapshot).selectinload(TemplateSnapshot.tiers),
+            selectinload(Game.snapshot).selectinload(TemplateSnapshot.tiles),
+            selectinload(
+                Game.placements.and_(
+                    Placement.phase == PlacementPhase.FINAL,
+                    Placement.player_id.in_(player_ids_of_user),
+                )
+            ),
         )
     )
     return list(session.scalars(statement).all())

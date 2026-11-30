@@ -18,6 +18,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm.interfaces import LoaderOption
 from sqlalchemy.sql.dml import ReturningDelete
 
 from app.constants.marketplace import MarketplaceSort
@@ -197,18 +198,18 @@ def _mark_ancestors_removed_by_moderation(session: Session, template_id: uuid.UU
     )
 
 
+def _content_options() -> tuple[LoaderOption, ...]:
+    return (
+        selectinload(Template.tiers),
+        selectinload(Template.tiles),
+        selectinload(Template.tags),
+    )
+
+
 def _get_template_with_content(
     session: Session, condition: ColumnElement[bool], lock: RowLock | None
 ) -> Template | None:
-    statement: Select[Template] = (
-        select(Template)
-        .where(condition)
-        .options(
-            selectinload(Template.tiers),
-            selectinload(Template.tiles),
-            selectinload(Template.tags),
-        )
-    )
+    statement: Select[Template] = select(Template).where(condition).options(*_content_options())
     if lock is not None:
         statement = statement.with_for_update(read=lock == RowLock.SHARE, of=Template)
     return session.scalars(statement).one_or_none()
@@ -413,6 +414,16 @@ def list_owned_templates_with_tile_count(
     if after is not None:
         statement = statement.where(tuple_(Template.updated_at, Template.id) < tuple_(*after))
     return [(template, tile_count) for template, tile_count in session.execute(statement)]
+
+
+def list_all_owned_templates_with_content(session: Session, owner_id: uuid.UUID) -> list[Template]:
+    statement: Select[Template] = (
+        select(Template)
+        .where(Template.owner_id == owner_id)
+        .order_by(Template.created_at, Template.id)
+        .options(*_content_options())
+    )
+    return list(session.scalars(statement).all())
 
 
 def list_tags_of_templates(session: Session, template_ids: list[uuid.UUID]) -> list[TemplateTag]:

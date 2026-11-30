@@ -1,3 +1,5 @@
+import uuid
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -12,6 +14,13 @@ def get_user_by_oauth_account(
         select(User)
         .join(OAuthAccount, OAuthAccount.user_id == User.id)
         .where(OAuthAccount.provider == provider, OAuthAccount.provider_subject == provider_subject)
+    )
+    return session.scalars(statement).one_or_none()
+
+
+def get_oauth_account_email(session: Session, user_id: uuid.UUID, provider: str) -> str | None:
+    statement = select(OAuthAccount.email).where(
+        OAuthAccount.user_id == user_id, OAuthAccount.provider == provider
     )
     return session.scalars(statement).one_or_none()
 
