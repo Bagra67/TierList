@@ -81,6 +81,16 @@ def list_seats_of_user(session: Session, user_id: uuid.UUID) -> list[Participant
     return list(session.scalars(statement).all())
 
 
+def list_seats_of_user_with_room(session: Session, user_id: uuid.UUID) -> list[Participant]:
+    statement: Select[Participant] = (
+        select(Participant)
+        .where(Participant.user_id == user_id)
+        .order_by(Participant.created_at, Participant.id)
+        .options(selectinload(Participant.room).selectinload(Room.template))
+    )
+    return list(session.scalars(statement).all())
+
+
 def list_room_ids_of_admin(session: Session, admin_id: uuid.UUID) -> list[uuid.UUID]:
     return list(session.scalars(select(Room.id).where(Room.admin_id == admin_id)).all())
 

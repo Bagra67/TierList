@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     email_verification_ttl_hours: int = Field(default=24, gt=0)
     password_reset_ttl_minutes: int = Field(default=30, gt=0)
     email_cooldown_seconds: int = Field(default=60, ge=0)
+    account_export_cooldown_seconds: int = Field(default=60, gt=0)
     auth_cookie_secure: bool = True
     auth_cookie_path: str = f"{API_PREFIX}/auth"
 

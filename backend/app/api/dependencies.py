@@ -18,6 +18,7 @@ from app.models.user import User
 from app.seo.head import PageHead
 from app.seo.language import language_from_accept_language
 from app.services.account_bans import AccountBanService
+from app.services.account_export import AccountExportService
 from app.services.account_review import AccountReviewService
 from app.services.auth import AuthenticatedSession, AuthService
 from app.services.email import EmailSender
@@ -50,6 +51,13 @@ def get_auth_service(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> AuthService:
     return AuthService(session, settings)
+
+
+def get_account_export_service(
+    session: Annotated[Session, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> AccountExportService:
+    return AccountExportService(session, settings)
 
 
 def get_template_service(
@@ -312,6 +320,7 @@ OptionalUserDep = Annotated[User | None, Depends(get_optional_user)]
 SuperAdminDep = Annotated[User, Depends(get_current_super_admin)]
 RoomViewerDep = Annotated[RoomViewer, Depends(get_room_viewer)]
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
+AccountExportServiceDep = Annotated[AccountExportService, Depends(get_account_export_service)]
 TemplateServiceDep = Annotated[TemplateService, Depends(get_template_service)]
 MarketplaceServiceDep = Annotated[MarketplaceService, Depends(get_marketplace_service)]
 SeoServiceDep = Annotated[SeoService, Depends(get_seo_service)]

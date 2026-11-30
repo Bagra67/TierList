@@ -18,6 +18,10 @@ TEMPLATE_CREATION_LIMIT_RESPONSE: dict[int | str, dict[str, Any]] = {
     }
 }
 
+ACCOUNT_EXPORT_TOO_SOON_RESPONSE: dict[int | str, dict[str, Any]] = {
+    429: {"model": ErrorResponse, "description": messages.ACCOUNT_EXPORT_TOO_SOON_DESCRIPTION}
+}
+
 SUPER_ADMIN_RESPONSES: dict[int | str, dict[str, Any]] = {
     **UNAUTHORIZED_RESPONSE,
     403: {"model": ErrorResponse, "description": messages.SUPER_ADMIN_REQUIRED_DESCRIPTION},

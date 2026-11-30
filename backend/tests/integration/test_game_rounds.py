@@ -25,6 +25,7 @@ from tests.integration.helpers import (
     counted_queries,
     create_room,
     create_template,
+    join_room,
     register,
     start_game,
 )
@@ -53,12 +54,6 @@ def alice_room(auth_client: TestClient, db_session: Session, alice: dict[str, st
 def settings(client: TestClient, code: str, headers: dict[str, str], **changes: object) -> None:
     response: Response = client.patch(f"/rooms/{code}/settings", json=changes, headers=headers)
     assert response.status_code == 200
-
-
-def join(client: TestClient, code: str, headers: dict[str, str]) -> JsonObject:
-    response: Response = client.post(f"/rooms/{code}/join", headers=headers)
-    assert response.status_code == 200
-    return response.json()
 
 
 def next_round(client: TestClient, code: str, headers: dict[str, str]) -> Response:
@@ -134,7 +129,7 @@ def test_the_admin_moves_to_the_next_item(
     room_events: RecordingRoomEventPublisher,
 ):
     code: str = alice_room["code"]
-    join(auth_client, code, bob)
+    assert join_room(auth_client, code, bob).status_code == 200
     start_game(auth_client, code, alice)
     placed: JsonObject = place_current(auth_client, db_session, code, alice).json()
 
@@ -159,7 +154,7 @@ def test_a_player_cannot_move_to_the_next_item(
     auth_client: TestClient, alice: dict[str, str], bob: dict[str, str], alice_room: JsonObject
 ):
     code: str = alice_room["code"]
-    join(auth_client, code, bob)
+    assert join_room(auth_client, code, bob).status_code == 200
     start_game(auth_client, code, alice)
 
     response: Response = next_round(auth_client, code, bob)
@@ -345,7 +340,7 @@ def test_everyone_placed_ends_the_round(
 ):
     code: str = alice_room["code"]
     settings(auth_client, code, alice, auto_advance="everyone_placed")
-    join(auth_client, code, bob)
+    assert join_room(auth_client, code, bob).status_code == 200
     start_game(auth_client, code, alice)
     set_connected(db_session, {"alice", "bob"})
 
@@ -366,7 +361,7 @@ def test_a_disconnected_player_is_not_waited_for(
 ):
     code: str = alice_room["code"]
     settings(auth_client, code, alice, auto_advance="everyone_placed")
-    join(auth_client, code, bob)
+    assert join_room(auth_client, code, bob).status_code == 200
     start_game(auth_client, code, alice)
     set_connected(db_session, {"alice"})
 
@@ -387,7 +382,7 @@ def test_a_departure_can_end_the_round(
 ):
     code: str = alice_room["code"]
     settings(auth_client, code, alice, auto_advance="everyone_placed")
-    join(auth_client, code, bob)
+    assert join_room(auth_client, code, bob).status_code == 200
     start_game(auth_client, code, alice)
     set_connected(db_session, {"alice", "bob"})
     place_current(auth_client, db_session, code, alice)
@@ -408,7 +403,7 @@ def test_deleting_the_account_of_the_only_player_still_awaited_ends_the_round(
 ):
     code: str = alice_room["code"]
     settings(auth_client, code, alice, auto_advance="everyone_placed")
-    join(auth_client, code, bob)
+    assert join_room(auth_client, code, bob).status_code == 200
     start_game(auth_client, code, alice)
     set_connected(db_session, {"alice", "bob"})
     place_current(auth_client, db_session, code, alice)
@@ -432,7 +427,7 @@ def test_a_return_can_end_the_round(
 ):
     code: str = alice_room["code"]
     settings(auth_client, code, alice, auto_advance="everyone_placed")
-    join(auth_client, code, bob)
+    assert join_room(auth_client, code, bob).status_code == 200
     start_game(auth_client, code, alice)
     set_connected(db_session, set())
     place_current(auth_client, db_session, code, alice)
@@ -454,7 +449,7 @@ def test_removing_the_last_awaited_player_ends_the_round(
 ):
     code: str = alice_room["code"]
     settings(auth_client, code, alice, auto_advance="everyone_placed")
-    joined: JsonObject = join(auth_client, code, bob)
+    joined: JsonObject = join_room(auth_client, code, bob).json()
     start_game(auth_client, code, alice)
     set_connected(db_session, {"alice", "bob"})
     place_current(auth_client, db_session, code, alice)
@@ -499,7 +494,7 @@ def test_without_automatic_setting_the_round_waits_for_the_admin(
     alice_room: JsonObject,
 ):
     code: str = alice_room["code"]
-    join(auth_client, code, bob)
+    assert join_room(auth_client, code, bob).status_code == 200
     start_game(auth_client, code, alice)
     set_connected(db_session, {"alice", "bob"})
 
@@ -520,7 +515,7 @@ def test_a_late_joiner_gets_absent_votes_for_the_past_rounds(
     start_game(auth_client, code, alice)
     next_round(auth_client, code, alice)
 
-    join(auth_client, code, bob)
+    assert join_room(auth_client, code, bob).status_code == 200
 
     assert absent_tiles(db_session, "bob") == ["Tile 0"]
     assert absent_tiles(db_session, "alice") == ["Tile 0"]
