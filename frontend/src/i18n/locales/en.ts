@@ -1120,12 +1120,12 @@ export const en: Translation = {
         between: 'Agreement',
         pair: '{{first}} and {{second}}',
         percent: '{{ratio, number(style: percent)}}',
-        needsPlayers: 'The agreement between players needs at least two players.',
+        needsPlayers: 'The agreement needs at least two players who ranked the same item.',
       },
       hotTakes: {
         title: 'Hot takes',
         line: 'in <mine>{{mine}}</mine>, the others in <others>{{others}}</others>',
-        none: 'Nobody is a whole tier away from the others.',
+        none: 'Nobody ranked an item in another tier than the others.',
       },
       speed: {
         title: 'Speed',

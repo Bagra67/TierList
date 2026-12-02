@@ -1134,12 +1134,12 @@ export const fr = {
         between: 'Accord',
         pair: '{{first}} et {{second}}',
         percent: '{{ratio, number(style: percent)}}',
-        needsPlayers: "L'accord entre joueurs se calcule à partir de deux joueurs.",
+        needsPlayers: "L'accord se calcule à partir de deux joueurs ayant classé un même élément.",
       },
       hotTakes: {
         title: 'Avis tranchés',
         line: 'en <mine>{{mine}}</mine>, les autres en <others>{{others}}</others>',
-        none: "Personne ne s'écarte des autres d'un tier entier.",
+        none: "Personne n'a classé un élément dans un autre tier que les autres.",
       },
       speed: {
         title: 'Rapidité',

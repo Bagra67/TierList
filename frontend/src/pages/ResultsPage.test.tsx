@@ -376,7 +376,9 @@ describe('ResultsPage', () => {
       screen.getByText('Il faut au moins deux votes sur un même élément.'),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("L'accord entre joueurs se calcule à partir de deux joueurs."),
+      screen.getByText(
+        "L'accord se calcule à partir de deux joueurs ayant classé un même élément.",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Avis tranchés' })).not.toBeInTheDocument();
     expect(
