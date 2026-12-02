@@ -2,6 +2,7 @@ export const fr = {
   common: {
     loading: 'Chargement…',
     backendUnreachable: 'Le serveur ne répond pas. Réessayez dans un instant.',
+    tooManyRequests: 'Trop de tentatives en peu de temps. Réessayez dans quelques secondes.',
     language: 'Langue',
     theme: 'Thème',
     imageRemoved: 'Image retirée',

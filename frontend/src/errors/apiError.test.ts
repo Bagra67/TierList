@@ -108,6 +108,18 @@ describe('translateError', () => {
     );
   });
 
+  it('asks to wait when the host refuses too many requests in a short time', async () => {
+    const error = new ApiError(429, '<html>Too Many Requests</html>');
+
+    expect(translateError(i18n.t, error)).toBe(
+      'Trop de tentatives en peu de temps. Réessayez dans quelques secondes.',
+    );
+    await i18n.changeLanguage('en');
+    expect(translateError(i18n.t, error)).toBe(
+      'Too many attempts in a short time. Try again in a few seconds.',
+    );
+  });
+
   it('reports an unreachable backend when the response is not from the API', () => {
     expect(translateError(i18n.t, new ApiError(502, 'Bad Gateway'))).toBe(
       'Le serveur ne répond pas. Réessayez dans un instant.',

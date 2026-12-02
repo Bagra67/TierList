@@ -4,6 +4,7 @@ export const en: Translation = {
   common: {
     loading: 'Loading…',
     backendUnreachable: 'The server is not responding. Try again in a moment.',
+    tooManyRequests: 'Too many attempts in a short time. Try again in a few seconds.',
     language: 'Language',
     theme: 'Theme',
     imageRemoved: 'Image removed',
