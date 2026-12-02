@@ -182,8 +182,8 @@ In the MineStrator panel, MyBox → **Créer un serveur**, location **Toulouse**
 
 ### 5.2 PostgreSQL
 
-1. In the PostgreSQL pod settings, set a long random **Superuser Password** (keep it for administration only, never in GitHub), then start the pod.
-2. Its console opens a `psql` session as superuser. One role and one database per environment:
+1. In the PostgreSQL pod settings, set a long random **Superuser Password** (keep it for administration only, never in GitHub), then start the pod. The superuser is named `pterodactyl`, not `postgres`.
+2. Its console opens a `psql` session as superuser, over TCP on `127.0.0.1`. **One pod for both environments**, with one role and one database per environment:
 
    ```sql
    CREATE ROLE tierlist_staging LOGIN PASSWORD '<long random>';
@@ -193,7 +193,18 @@ In the MineStrator panel, MyBox → **Créer un serveur**, location **Toulouse**
 
    `POSTGRES_PASSWORD` and `BACKUP_POSTGRES_PASSWORD` are the password of this role, not the superuser's.
 
-3. **Exposure**: the pod listens on a public `IP:port`, and the type adds `host all all 0.0.0.0/0 md5` at the end of `postgres_db/pg_hba.conf` (Fichiers). The backups run from GitHub runners (§8), whose addresses change: the database must stay reachable from the Internet. Harden it instead: long passwords, `scram-sha-256` instead of `md5`, and no remote access for the superuser (a `host all postgres 0.0.0.0/0 reject` line before the last one), then `SELECT pg_reload_conf();`.
+3. **Exposure**: the pod listens on a public `IP:port`. The backups run from GitHub runners (§8), whose addresses change: the database must stay reachable from the Internet. It is hardened instead (#541), on the shared pod, so for both environments at once:
+   - **Passwords stored with SCRAM**: the type sets `password_encryption = md5` in `postgresql.conf`; it is set to `scram-sha-256`, then every login role got its password again, with the same value (`ALTER ROLE … PASSWORD …`). Check: `SELECT rolname, left(rolpassword, 14) FROM pg_authid WHERE rolcanlogin;` gives `SCRAM-SHA-256$` for every role.
+   - **`postgres_db/pg_hba.conf`**: the type ends it with `host all all 0.0.0.0/0 md5`. That last line is replaced by the two lines below. The first matching line wins: the `local`, `127.0.0.1` and `::1` lines above stay as they are, so the console is not refused, and no line allows remote IPv6.
+
+     ```text
+     host    all    pterodactyl    0.0.0.0/0    reject
+     host    all    all            0.0.0.0/0    scram-sha-256
+     ```
+
+   - Apply with `SELECT pg_reload_conf();` (no restart), then check that `SELECT * FROM pg_hba_file_rules;` shows no `error`.
+   - Expected from outside: the superuser gets `pg_hba.conf rejects connection`, the environment roles still sign in (`/api/health/db`, a `Backup` run by hand).
+   - Rollback: put the old last line back, then `SELECT pg_reload_conf();`.
 
 ### 5.3 Domain and Cloudflare
 
