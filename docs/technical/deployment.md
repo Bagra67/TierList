@@ -193,9 +193,9 @@ In the MineStrator panel, MyBox → **Créer un serveur**, location **Toulouse**
 
    `POSTGRES_PASSWORD` and `BACKUP_POSTGRES_PASSWORD` are the password of this role, not the superuser's.
 
-3. **Exposure**: the pod listens on a public `IP:port`. The backups run from GitHub runners (§8), whose addresses change: the database must stay reachable from the Internet. It is hardened instead (#541), on the shared pod, so for both environments at once:
-   - **Passwords stored with SCRAM**: the type sets `password_encryption = md5` in `postgresql.conf`; it is set to `scram-sha-256`, then every login role got its password again, with the same value (`ALTER ROLE … PASSWORD …`). Check: `SELECT rolname, left(rolpassword, 14) FROM pg_authid WHERE rolcanlogin;` gives `SCRAM-SHA-256$` for every role.
-   - **`postgres_db/pg_hba.conf`**: the type ends it with `host all all 0.0.0.0/0 md5`. That last line is replaced by the two lines below. The first matching line wins: the `local`, `127.0.0.1` and `::1` lines above stay as they are, so the console is not refused, and no line allows remote IPv6.
+3. **Exposure**: the pod listens on a public `IP:port`. The backups run from GitHub runners (§8), whose addresses change: the database must stay reachable from the Internet. Harden it instead (#541); the pod is shared, so this applies to both environments at once:
+   - **Passwords stored with SCRAM**: the type sets `password_encryption = md5` in `postgresql.conf`. Set it to `scram-sha-256` and reload (`SELECT pg_reload_conf();`), then give every login role its password again, with the same value (`ALTER ROLE … PASSWORD …`), the roles of step 2 and `pterodactyl` included. Check: `SELECT rolname, left(rolpassword, 14) FROM pg_authid WHERE rolcanlogin;` gives `SCRAM-SHA-256$` for every role.
+   - **`postgres_db/pg_hba.conf`**: the type ends it with `host all all 0.0.0.0/0 md5`. Replace that last line with the two lines below. The first matching line wins: the `local`, `127.0.0.1` and `::1` lines above stay as they are, so the console is not refused, and no line allows remote IPv6.
 
      ```text
      host    all    pterodactyl    0.0.0.0/0    reject
