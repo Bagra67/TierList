@@ -248,7 +248,13 @@ class GameService:
                 participant_id=seat.id, snapshot_tile_id=tile_id, phase=PlacementPhase.ROUND
             )
             game.placements.append(placement)
+        spot_before: tuple[uuid.UUID | None, int | None] = (
+            placement.snapshot_tier_id,
+            placement.position,
+        )
         _place_in_tier(board, placement, tier_id, position)
+        if not first_placement and (placement.snapshot_tier_id, placement.position) != spot_before:
+            placement.round_move_count = (placement.round_move_count or 0) + 1
         placed_version: int = room.version
         round_end: RoundStartedEvent | CooldownStartedEvent | None = None
         if first_placement:

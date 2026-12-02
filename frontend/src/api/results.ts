@@ -9,6 +9,10 @@ export type GameResults = components['schemas']['GameResultsResponse'];
 export type TierItems = components['schemas']['TierItemsResponse'];
 export type ItemDistribution = components['schemas']['ItemDistributionResponse'];
 export type PlayerResults = components['schemas']['PlayerResultsResponse'];
+export type GameStatistics = components['schemas']['GameStatisticsResponse'];
+export type ChangeOfMind = components['schemas']['ChangeOfMindResponse'];
+export type PlayerPair = components['schemas']['PlayerPairResponse'];
+export type HotTake = components['schemas']['HotTakeResponse'];
 
 function resultsQueryKey(token: string, includeAbsentVotes: boolean) {
   return ['results', token, includeAbsentVotes] as const;

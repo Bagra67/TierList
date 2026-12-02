@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 
 import type { components } from '../api/schema';
-import { GATEWAY_ERROR_STATUSES } from '../constants/http';
+import { GATEWAY_ERROR_STATUSES, HTTP_STATUS } from '../constants/http';
 import { hasTranslation } from '../i18n/hasTranslation';
 import { fr } from '../i18n/locales/fr';
 
@@ -80,6 +80,7 @@ function translateCheckedKeyWithRuntimeParams(
 export function translateError(t: TFunction, error: unknown): string {
   if (!(error instanceof ApiError)) return t('common.backendUnreachable');
   if (error.code === undefined) {
+    if (error.status === HTTP_STATUS.TOO_MANY_REQUESTS) return t('common.tooManyRequests');
     return GATEWAY_ERROR_STATUSES.has(error.status)
       ? t('common.backendUnreachable')
       : t('errors.unknown');

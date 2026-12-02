@@ -80,15 +80,30 @@ class ExportedPlacement(BaseModel):
     tier_name: str | None
 
 
+class ExportedRoundPlacement(BaseModel):
+    """Where the account placed an item during its round, in round order: `tier_name` is null when
+    the account was absent, `decision_seconds` is the time from the start of the round to the first
+    drop, `move_count` how many times the item was moved again during the round (null for games
+    played before it was recorded)."""
+
+    item_text: str | None
+    item_image_url: str | None
+    tier_name: str | None
+    decision_seconds: float | None
+    move_count: int | None
+
+
 class ExportedGame(BaseModel):
     """A closed game the account played or hosted; `results_url` is null when moderation hid the
-    results, `placements` is empty when the host did not play."""
+    results, `placements` (the final ones) and `round_placements` are empty when the host did not
+    play."""
 
     template_name: str
     started_at: datetime
     closed_at: datetime | None
     results_url: str | None
     placements: list[ExportedPlacement]
+    round_placements: list[ExportedRoundPlacement]
 
 
 class ExportedImage(BaseModel):

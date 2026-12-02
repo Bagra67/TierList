@@ -67,7 +67,9 @@ def render_env_file(environ: Mapping[str, str]) -> str:
 
 def main() -> int:
     if len(sys.argv) != 2:
-        print("Usage: python3 .github/scripts/write_env.py <output file>", file=sys.stderr)
+        print(
+            "Usage: python3 .github/scripts/write_env.py <output file>", file=sys.stderr
+        )
         return 2
     try:
         content: str = render_env_file(os.environ)

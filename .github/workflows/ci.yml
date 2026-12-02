@@ -72,7 +72,7 @@ jobs:
         working-directory: backend
     services:
       postgres:
-        image: postgres:18-alpine
+        image: postgres:17-alpine
         # CI-only throwaway credentials, not secrets.
         env:
           POSTGRES_USER: tierlist
@@ -286,7 +286,7 @@ jobs:
         working-directory: frontend
     services:
       postgres:
-        image: postgres:18-alpine
+        image: postgres:17-alpine
         # CI-only throwaway credentials, not secrets.
         env:
           POSTGRES_USER: tierlist

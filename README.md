@@ -166,7 +166,7 @@ Backend integration tests need the database, and SeaweedFS for the image storage
 
 | Job          | Steps                                                                                                                                                                                                     |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Backend**  | `uv sync --locked`, Ruff (lint + format), Pyright, pytest with coverage against a PostgreSQL 18 service and the SeaweedFS of `compose.yaml`, on Python 3.15 (that of the production pods)                 |
+| **Backend**  | `uv sync --locked`, Ruff (lint + format), Pyright, pytest with coverage against a PostgreSQL 17 service and the SeaweedFS of `compose.yaml`, on Python 3.15 (that of the production pods)                 |
 | **Frontend** | `pnpm install --frozen-lockfile`, ESLint, Prettier, `tsc`, knip, Vitest with coverage, production build                                                                                                   |
 | **Secrets**  | gitleaks on every commit of the PR (or of the push)                                                                                                                                                       |
 | **E2E**      | one job per browser (Chromium, Firefox, WebKit): PostgreSQL, Mailpit and SeaweedFS, frontend build, Playwright tests `pnpm test:e2e --project=<browser>`; the `E2E` job sums them up (the required check) |

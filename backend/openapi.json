@@ -3,7 +3,7 @@
   "info": {
     "title": "TierList API",
     "description": "FastAPI backend of the TierList application",
-    "version": "1.4.0"
+    "version": "1.5.0"
   },
   "paths": {
     "/auth/register": {
@@ -9031,6 +9031,53 @@
         ],
         "title": "Body_upload_image_images_post"
       },
+      "ChangeOfMindKind": {
+        "type": "string",
+        "enum": [
+          "up",
+          "down",
+          "reordered"
+        ],
+        "title": "ChangeOfMindKind",
+        "description": "Placement final d'un élément comparé à son placement de manche."
+      },
+      "ChangeOfMindResponse": {
+        "properties": {
+          "player_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Player Id"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Item Id"
+          },
+          "round_tier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Round Tier Id"
+          },
+          "final_tier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Final Tier Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ChangeOfMindKind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "item_id",
+          "round_tier_id",
+          "final_tier_id",
+          "kind"
+        ],
+        "title": "ChangeOfMindResponse",
+        "description": "An item a player moved in the final touches: up, down, or reordered in the same tier."
+      },
       "ClientConfigResponse": {
         "properties": {
           "sentry_dsn": {
@@ -9658,6 +9705,13 @@
             },
             "type": "array",
             "title": "Placements"
+          },
+          "round_placements": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRoundPlacement"
+            },
+            "type": "array",
+            "title": "Round Placements"
           }
         },
         "type": "object",
@@ -9666,10 +9720,11 @@
           "started_at",
           "closed_at",
           "results_url",
-          "placements"
+          "placements",
+          "round_placements"
         ],
         "title": "ExportedGame",
-        "description": "A closed game the account played or hosted; `results_url` is null when moderation hid the\nresults, `placements` is empty when the host did not play."
+        "description": "A closed game the account played or hosted; `results_url` is null when moderation hid the\nresults, `placements` (the final ones) and `round_placements` are empty when the host did not\nplay."
       },
       "ExportedImage": {
         "properties": {
@@ -9862,6 +9917,75 @@
         ],
         "title": "ExportedRoom",
         "description": "A room where the account has a seat; `is_host` is true when the account is its host."
+      },
+      "ExportedRoundPlacement": {
+        "properties": {
+          "item_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Text"
+          },
+          "item_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Image Url"
+          },
+          "tier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tier Name"
+          },
+          "decision_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Seconds"
+          },
+          "move_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Move Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_text",
+          "item_image_url",
+          "tier_name",
+          "decision_seconds",
+          "move_count"
+        ],
+        "title": "ExportedRoundPlacement",
+        "description": "Where the account placed an item during its round, in round order: `tier_name` is null when\nthe account was absent, `decision_seconds` is the time from the start of the round to the first\ndrop, `move_count` how many times the item was moved again during the round (null for games\nplayed before it was recorded)."
       },
       "ExportedTemplate": {
         "properties": {
@@ -10233,6 +10357,9 @@
             },
             "type": "array",
             "title": "Players"
+          },
+          "statistics": {
+            "$ref": "#/components/schemas/GameStatisticsResponse"
           }
         },
         "type": "object",
@@ -10246,10 +10373,187 @@
           "median_ranking",
           "unranked_item_ids",
           "distribution",
-          "players"
+          "players",
+          "statistics"
         ],
         "title": "GameResultsResponse",
         "description": "Results of a closed game (US-5.2), read through its link (US-5.3)."
+      },
+      "GameStatisticsResponse": {
+        "properties": {
+          "mean_ranking": {
+            "items": {
+              "$ref": "#/components/schemas/TierItemsResponse"
+            },
+            "type": "array",
+            "title": "Mean Ranking"
+          },
+          "mean_unranked_item_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Mean Unranked Item Ids"
+          },
+          "most_consensual_item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most Consensual Item Id"
+          },
+          "most_divisive_item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most Divisive Item Id"
+          },
+          "mainstream_player_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mainstream Player Id"
+          },
+          "rebel_player_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rebel Player Id"
+          },
+          "closest_pair": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayerPairResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "most_opposite_pair": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayerPairResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hot_takes": {
+            "items": {
+              "$ref": "#/components/schemas/HotTakeResponse"
+            },
+            "type": "array",
+            "title": "Hot Takes"
+          },
+          "changes_of_mind": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeOfMindResponse"
+            },
+            "type": "array",
+            "title": "Changes Of Mind"
+          },
+          "fastest_player": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayerDurationResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "slowest_player": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayerDurationResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "slowest_item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemDurationResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "move_counts_recorded": {
+            "type": "boolean",
+            "title": "Move Counts Recorded"
+          },
+          "most_hesitant_player": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayerMoveCountResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "most_hesitated_item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemMoveCountResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "mean_ranking",
+          "mean_unranked_item_ids",
+          "most_consensual_item_id",
+          "most_divisive_item_id",
+          "mainstream_player_id",
+          "rebel_player_id",
+          "closest_pair",
+          "most_opposite_pair",
+          "hot_takes",
+          "changes_of_mind",
+          "fastest_player",
+          "slowest_player",
+          "slowest_item",
+          "move_counts_recorded",
+          "most_hesitant_player",
+          "most_hesitated_item"
+        ],
+        "title": "GameStatisticsResponse",
+        "description": "Statistics of a closed game. A statistic that cannot be computed (too few players or\nvotes, no recorded data) is null."
       },
       "GameStatus": {
         "type": "string",
@@ -10507,6 +10811,39 @@
         "title": "HistoryResponse",
         "description": "A page of an account's history (US-5.5)."
       },
+      "HotTakeResponse": {
+        "properties": {
+          "player_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Player Id"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Item Id"
+          },
+          "player_tier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Player Tier Id"
+          },
+          "others_tier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Others Tier Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "item_id",
+          "player_tier_id",
+          "others_tier_id"
+        ],
+        "title": "HotTakeResponse",
+        "description": "The item a player ranked furthest from the other players, with both tiers."
+      },
       "ImageStatus": {
         "type": "string",
         "enum": [
@@ -10620,6 +10957,46 @@
         ],
         "title": "ItemDistributionResponse",
         "description": "Overall view of an item: how many players put it in each tier, and how many were absent."
+      },
+      "ItemDurationResponse": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Item Id"
+          },
+          "median_seconds": {
+            "type": "number",
+            "title": "Median Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_id",
+          "median_seconds"
+        ],
+        "title": "ItemDurationResponse",
+        "description": "An item and the median time the players took to drop it in its round, in seconds."
+      },
+      "ItemMoveCountResponse": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Item Id"
+          },
+          "move_count": {
+            "type": "integer",
+            "title": "Move Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_id",
+          "move_count"
+        ],
+        "title": "ItemMoveCountResponse",
+        "description": "An item and how many times the players moved it again during its round."
       },
       "ItemOrder": {
         "type": "string",
@@ -11263,6 +11640,69 @@
         ],
         "title": "PlaceItemRequest",
         "description": "Tier chosen for the item, and position in that tier (0 = first); a position past the end puts\nthe item last."
+      },
+      "PlayerDurationResponse": {
+        "properties": {
+          "player_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Player Id"
+          },
+          "median_seconds": {
+            "type": "number",
+            "title": "Median Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "median_seconds"
+        ],
+        "title": "PlayerDurationResponse",
+        "description": "A player and the median time they took to drop the item of a round, in seconds."
+      },
+      "PlayerMoveCountResponse": {
+        "properties": {
+          "player_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Player Id"
+          },
+          "move_count": {
+            "type": "integer",
+            "title": "Move Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "move_count"
+        ],
+        "title": "PlayerMoveCountResponse",
+        "description": "A player and how many times they moved the item of a round again before it ended."
+      },
+      "PlayerPairResponse": {
+        "properties": {
+          "player_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Player Ids"
+          },
+          "agreement_percent": {
+            "type": "integer",
+            "title": "Agreement Percent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_ids",
+          "agreement_percent"
+        ],
+        "title": "PlayerPairResponse",
+        "description": "Two players and how close their rankings are, from 0 (opposite) to 100 (identical)."
       },
       "PlayerResultsResponse": {
         "properties": {

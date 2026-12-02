@@ -5,6 +5,32 @@
 Tous les changements notables du projet sont consignés dans ce fichier.
 Les versions suivent le [Semantic Versioning](https://semver.org/lang/fr/) : voir [docs/technical/releasing.md](docs/technical/releasing.md).
 
+## [1.5.0] - 2026-12-02
+
+### Fonctionnalités
+
+- backend : comptage des redépôts pendant les manches (#555)
+- backend : statistiques des parties dans les résultats (#556)
+- backend : placements des manches dans l'export des données du compte (#558)
+- backend : changements d'avis, temps de décision et redépôts dans le jeu de données (#559)
+- frontend : onglet Statistiques sur la page des résultats (#560)
+
+### Corrections
+
+- frontend : explication d'une limite de requêtes renvoyée par l'hébergeur (#548)
+
+### Documentation
+
+- règle de limitation des requêtes de Cloudflare (#549)
+- renforcement de la sécurité de PostgreSQL (#551)
+- statistiques des parties (#561)
+
+### Maintenance
+
+- PostgreSQL 17 en local et en CI, comme en production (#552)
+- deps : 2 mises à jour du groupe backend-minor-patch (#553)
+- deps : 18 mises à jour du groupe frontend-minor-patch (#554)
+
 ## [1.4.0] - 2026-12-02
 
 ### Fonctionnalités

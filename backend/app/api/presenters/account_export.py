@@ -1,8 +1,10 @@
 import uuid
+from datetime import datetime
 
 from app.api.presenters.images import optional_image_url
 from app.constants.games import FRONTEND_RESULTS
 from app.models.account_ban import AccountBan
+from app.models.enums import PlacementPhase
 from app.models.game import Game
 from app.models.image import Image
 from app.models.participant import Participant
@@ -23,12 +25,14 @@ from app.schemas.account_export import (
     ExportedPlacement,
     ExportedReport,
     ExportedRoom,
+    ExportedRoundPlacement,
     ExportedTemplate,
     ExportedTemplateReference,
     ExportedTier,
     ExportedTile,
 )
 from app.services.account_export import AccountExport
+from app.services.game_results import decision_seconds, round_starts_of
 from app.services.image_storage import ImageStorage
 from app.services.rooms import room_link
 
@@ -112,6 +116,7 @@ def _game(game: Game, storage: ImageStorage, frontend_base_url: str) -> Exported
                 placement,
             )
             for placement in game.placements
+            if placement.phase == PlacementPhase.FINAL
         ),
         key=lambda entry: (
             entry[0].position if entry[0] is not None else len(tiers_by_id),
@@ -127,7 +132,47 @@ def _game(game: Game, storage: ImageStorage, frontend_base_url: str) -> Exported
             _placement(tiles_by_id[placement.snapshot_tile_id], tier, storage)
             for tier, placement in placed
         ],
+        round_placements=_round_placements(game, tiers_by_id, tiles_by_id, storage),
     )
+
+
+def _round_placements(
+    game: Game,
+    tiers_by_id: dict[uuid.UUID, SnapshotTier],
+    tiles_by_id: dict[uuid.UUID, SnapshotTile],
+    storage: ImageStorage,
+) -> list[ExportedRoundPlacement]:
+    round_numbers: dict[uuid.UUID, int] = {
+        game_round.snapshot_tile_id: game_round.number for game_round in game.rounds
+    }
+    round_starts: dict[uuid.UUID, datetime] = round_starts_of(game)
+    round_rows: list[Placement] = sorted(
+        (placement for placement in game.placements if placement.phase == PlacementPhase.ROUND),
+        key=lambda placement: round_numbers[placement.snapshot_tile_id],
+    )
+    exported: list[ExportedRoundPlacement] = []
+    for placement in round_rows:
+        tile: SnapshotTile = tiles_by_id[placement.snapshot_tile_id]
+        tier: SnapshotTier | None = (
+            tiers_by_id[placement.snapshot_tier_id]
+            if placement.snapshot_tier_id is not None
+            else None
+        )
+        round_start: datetime | None = round_starts.get(placement.snapshot_tile_id)
+        exported.append(
+            ExportedRoundPlacement(
+                item_text=tile.text,
+                item_image_url=optional_image_url(storage, tile.image),
+                tier_name=tier.name if tier is not None else None,
+                decision_seconds=(
+                    decision_seconds(round_start, placement.created_at)
+                    if tier is not None and round_start is not None
+                    else None
+                ),
+                move_count=placement.round_move_count if tier is not None else None,
+            )
+        )
+    return exported
 
 
 def _placement(

@@ -182,8 +182,8 @@ In the MineStrator panel, MyBox → **Créer un serveur**, location **Toulouse**
 
 ### 5.2 PostgreSQL
 
-1. In the PostgreSQL pod settings, set a long random **Superuser Password** (keep it for administration only, never in GitHub), then start the pod.
-2. Its console opens a `psql` session as superuser. One role and one database per environment:
+1. In the PostgreSQL pod settings, set a long random **Superuser Password** (keep it for administration only, never in GitHub), then start the pod. The superuser is named `pterodactyl`, not `postgres`.
+2. Its console opens a `psql` session as superuser, over TCP on `127.0.0.1`. **One pod for both environments**, with one role and one database per environment:
 
    ```sql
    CREATE ROLE tierlist_staging LOGIN PASSWORD '<long random>';
@@ -193,7 +193,18 @@ In the MineStrator panel, MyBox → **Créer un serveur**, location **Toulouse**
 
    `POSTGRES_PASSWORD` and `BACKUP_POSTGRES_PASSWORD` are the password of this role, not the superuser's.
 
-3. **Exposure**: the pod listens on a public `IP:port`, and the type adds `host all all 0.0.0.0/0 md5` at the end of `postgres_db/pg_hba.conf` (Fichiers). The backups run from GitHub runners (§8), whose addresses change: the database must stay reachable from the Internet. Harden it instead: long passwords, `scram-sha-256` instead of `md5`, and no remote access for the superuser (a `host all postgres 0.0.0.0/0 reject` line before the last one), then `SELECT pg_reload_conf();`.
+3. **Exposure**: the pod listens on a public `IP:port`. The backups run from GitHub runners (§8), whose addresses change: the database must stay reachable from the Internet. Harden it instead (#541); the pod is shared, so this applies to both environments at once:
+   - **Passwords stored with SCRAM**: the type sets `password_encryption = md5` in `postgresql.conf`. Set it to `scram-sha-256` and reload (`SELECT pg_reload_conf();`), then give every login role its password again, with the same value (`ALTER ROLE … PASSWORD …`), the roles of step 2 and `pterodactyl` included. Check: `SELECT rolname, left(rolpassword, 14) FROM pg_authid WHERE rolcanlogin;` gives `SCRAM-SHA-256$` for every role.
+   - **`postgres_db/pg_hba.conf`**: the type ends it with `host all all 0.0.0.0/0 md5`. Replace that last line with the two lines below. The first matching line wins: the `local`, `127.0.0.1` and `::1` lines above stay as they are, so the console is not refused, and no line allows remote IPv6.
+
+     ```text
+     host    all    pterodactyl    0.0.0.0/0    reject
+     host    all    all            0.0.0.0/0    scram-sha-256
+     ```
+
+   - Apply with `SELECT pg_reload_conf();` (no restart), then check that `SELECT * FROM pg_hba_file_rules;` shows no `error`.
+   - Expected from outside: the superuser gets `pg_hba.conf rejects connection`, the environment roles still sign in (`/api/health/db`, a `Backup` run by hand).
+   - Rollback: put the old last line back, then `SELECT pg_reload_conf();`.
 
 ### 5.3 Domain and Cloudflare
 
@@ -203,6 +214,17 @@ In the MineStrator panel, MyBox → **Créer un serveur**, location **Toulouse**
 4. Once the pod runs, the tunnel shows **Healthy**; its **Origin IP** (Overview → Replicas) is the address it reaches the pods from: `TRUSTED_PROXY_IPS`.
 5. **Add route → Published application**: hostname → `http://<TierList pod IP>:<SERVER_PORT>` (main port shown in the panel, Accès). The DNS record is created automatically, WebSocket included.
 6. **One level of subdomain only**: the free certificate covers `*.ladwein.dev`, not `*.*.ladwein.dev` (that needs Advanced Certificate Manager). Hence `tierlist-staging.ladwein.dev`, not `staging.tierlist.ladwein.dev`.
+7. **Rate limiting** (#542): the app does not count requests per client, Cloudflare does, before the tunnel. **Security → Security rules**, filter **Rate limiting rules**: one rule for the whole zone (production and staging), the only one the Free plan allows (1/1). It limits sign-in, registration and the email links, and the room code routes, which tell whether a code exists:
+
+   ```text
+   http.request.uri.path in {"/api/auth/login" "/api/auth/register" "/api/auth/password/forgot" "/api/auth/password/reset" "/api/auth/email/verification" "/api/auth/email/verify"} or (starts_with(http.request.uri.path, "/api/rooms/") and not http.request.uri.path contains "/game")
+   ```
+
+   - Counted per **IP**, **20 requests per 10 seconds**, then **Block** for 10 seconds with the default `429`. The Free plan offers no other period, duration or response.
+   - The Free plan cannot match the HTTP method: the listed auth routes only exist as `POST`. `contains` is an operator there, not a function.
+   - `/game` is left out: players place their tiles with `PUT /api/rooms/{code}/game/placements/…`, one request per move. The 20 requests leave room for several guests behind one IP (one Wi-Fi) joining at once.
+   - The frontend shows a `429` without the API error format as "too many attempts, try again in a few seconds" ([i18n guide](i18n.md)).
+   - When a route is added under `/api/auth/` or `/api/rooms/`, check whether the rule must change.
 
 ### 5.4 Scaleway (#163)
 

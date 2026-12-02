@@ -47,3 +47,7 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      # Same major version as the production database pod (docs/technical/deployment.md, 5.1).
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]

@@ -1,7 +1,7 @@
 import type { GameItem } from '../api/rooms';
 
-export type ResultsView = 'median' | 'overall' | 'players';
-export const RESULTS_VIEWS: readonly ResultsView[] = ['median', 'overall', 'players'];
+export type ResultsView = 'median' | 'overall' | 'players' | 'stats';
+export const RESULTS_VIEWS: readonly ResultsView[] = ['median', 'overall', 'players', 'stats'];
 
 export function resultsTabId(view: ResultsView): string {
   return `results-tab-${view}`;

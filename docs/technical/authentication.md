@@ -53,7 +53,6 @@ The API returns an error **code** (see [the error format](../../backend/README.m
 
 ### Not available yet
 
-- Limiting repeated sign-in attempts (rate limiting): planned at the host level, before the first deployment (see the TODO).
 - Other identity providers than Google.
 
 ## 2. Technical design
@@ -168,7 +167,7 @@ An account created with Google has no password to ask for. Its confirmation is a
 - `account`: email, display name, role, whether a password is set, email confirmation date, emails of the linked Google identities, creation date;
 - `templates`: every owned template, **deleted ones included** until their purge, with tags, tiers and tiles; the image URL of a tile is `null` when moderation removed the image;
 - `rooms`: the rooms where the account has a seat (code, link, status, host or not, template name, join date);
-- `games`: the closed games the account played or hosted, with **only its own final placements**; the results link is `null` when moderation hid the game.
+- `games`: the closed games the account played or hosted, with **only its own placements**: the final ones (`placements`) and, in round order, the round ones (`round_placements`: tier or `null` when absent, decision time, re-drops); the results link is `null` when moderation hid the game.
 - `images`: every image uploaded by the account, with its moderation status and reason; the URL is `null` when moderation hid or deleted it;
 - `likes` and `favorites`: the templates of other accounts it liked or kept, with their id and name;
 - `reports`: the reports it sent (content type and id, reason, details, status, dates), without the label of the reported content;
@@ -263,6 +262,7 @@ Without these two variables, the "Continuer avec Google" link leads back to `/lo
 - **JWT algorithm pinned** to HS256 on decoding: a token signed with another algorithm, or unsigned (`alg: none`), is rejected.
 - **Logs** contain the user id, never the password, the tokens or the email. A replayed refresh token is logged as a warning.
 - Registration does reveal that an email is taken (`409`): the usual trade-off of a registration form.
+- **Repeated attempts** on sign-in, registration and the email links are limited by Cloudflare, per IP, before the app ([deployment guide §5.3](deployment.md#53-domain-and-cloudflare)).
 
 ### Known limitations
 
@@ -301,8 +301,9 @@ from app.models.user import User
 
 
 @router.get("/tierlists")
-def list_tierlists(user: Annotated[User, Depends(get_current_user)]) -> list[TierListResponse]:
-    ...
+def list_tierlists(
+    user: Annotated[User, Depends(get_current_user)],
+) -> list[TierListResponse]: ...
 ```
 
 **Protecting a moderation endpoint**: use `SuperAdminDep` (§2 "Super admins") and declare `SUPER_ADMIN_RESPONSES` (`api/responses.py`: `401` and `403`) in the OpenAPI schema.
@@ -313,8 +314,7 @@ from app.api.responses import SUPER_ADMIN_RESPONSES
 
 
 @router.get("/moderation/reports", responses=SUPER_ADMIN_RESPONSES)
-def list_reports(super_admin: SuperAdminDep) -> list[ReportResponse]:
-    ...
+def list_reports(super_admin: SuperAdminDep) -> list[ReportResponse]: ...
 ```
 
 ### Frontend (`frontend/src/`)
