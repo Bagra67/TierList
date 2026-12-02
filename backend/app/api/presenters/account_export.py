@@ -32,7 +32,7 @@ from app.schemas.account_export import (
     ExportedTile,
 )
 from app.services.account_export import AccountExport
-from app.services.game_results import decision_seconds
+from app.services.game_results import decision_seconds, round_starts_of
 from app.services.image_storage import ImageStorage
 from app.services.rooms import room_link
 
@@ -142,34 +142,34 @@ def _round_placements(
     tiles_by_id: dict[uuid.UUID, SnapshotTile],
     storage: ImageStorage,
 ) -> list[ExportedRoundPlacement]:
-    round_by_tile: dict[uuid.UUID, tuple[int, datetime | None]] = {
-        game_round.snapshot_tile_id: (game_round.number, game_round.started_at)
-        for game_round in game.rounds
+    round_numbers: dict[uuid.UUID, int] = {
+        game_round.snapshot_tile_id: game_round.number for game_round in game.rounds
     }
+    round_starts: dict[uuid.UUID, datetime] = round_starts_of(game)
     round_rows: list[Placement] = sorted(
         (placement for placement in game.placements if placement.phase == PlacementPhase.ROUND),
-        key=lambda placement: round_by_tile[placement.snapshot_tile_id][0],
+        key=lambda placement: round_numbers[placement.snapshot_tile_id],
     )
     exported: list[ExportedRoundPlacement] = []
     for placement in round_rows:
         tile: SnapshotTile = tiles_by_id[placement.snapshot_tile_id]
-        round_start: datetime | None = round_by_tile[placement.snapshot_tile_id][1]
-        placed: bool = placement.snapshot_tier_id is not None
+        tier: SnapshotTier | None = (
+            tiers_by_id[placement.snapshot_tier_id]
+            if placement.snapshot_tier_id is not None
+            else None
+        )
+        round_start: datetime | None = round_starts.get(placement.snapshot_tile_id)
         exported.append(
             ExportedRoundPlacement(
                 item_text=tile.text,
                 item_image_url=optional_image_url(storage, tile.image),
-                tier_name=(
-                    tiers_by_id[placement.snapshot_tier_id].name
-                    if placement.snapshot_tier_id is not None
-                    else None
-                ),
+                tier_name=tier.name if tier is not None else None,
                 decision_seconds=(
                     decision_seconds(round_start, placement.created_at)
-                    if placed and round_start is not None
+                    if tier is not None and round_start is not None
                     else None
                 ),
-                move_count=placement.round_move_count if placed else None,
+                move_count=placement.round_move_count if tier is not None else None,
             )
         )
     return exported
