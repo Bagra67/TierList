@@ -269,6 +269,43 @@ def test_the_export_contains_only_the_own_placements_of_a_closed_game(
     assert ALICE_EMAIL not in response.text
 
 
+def test_the_export_contains_the_round_placements_of_the_account(
+    auth_client: TestClient, db_session: Session, alice: dict[str, str], bob: dict[str, str]
+):
+    template_id: str = create_template(auth_client, db_session, alice, tile_count=1)
+    room: JsonObject = create_room(auth_client, alice, template_id)
+    assert join_room(auth_client, room["code"], bob).status_code == 200
+    play_a_game(auth_client, alice, [bob], room)
+
+    (round_placement,) = export(auth_client, bob).json()["games"][0]["round_placements"]
+
+    assert round_placement["item_text"] == "Tile 0"
+    assert round_placement["tier_name"] is not None
+    assert round_placement["decision_seconds"] >= 0
+    assert round_placement["move_count"] == 0
+
+
+def test_an_absent_round_vote_is_exported_without_tier_time_or_moves(
+    auth_client: TestClient, db_session: Session, alice: dict[str, str], bob: dict[str, str]
+):
+    template_id: str = create_template(auth_client, db_session, alice, tile_count=1)
+    room: JsonObject = create_room(auth_client, alice, template_id)
+    assert join_room(auth_client, room["code"], bob).status_code == 200
+    play_a_game(auth_client, alice, [bob], room)
+
+    games: list[JsonObject] = export(auth_client, alice).json()["games"]
+
+    assert games[0]["round_placements"] == [
+        {
+            "item_text": "Tile 0",
+            "item_image_url": None,
+            "tier_name": None,
+            "decision_seconds": None,
+            "move_count": None,
+        }
+    ]
+
+
 def test_the_export_gives_no_results_link_for_a_game_hidden_by_moderation(
     auth_client: TestClient, db_session: Session, alice: dict[str, str]
 ):

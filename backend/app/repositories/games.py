@@ -4,7 +4,7 @@ from datetime import datetime
 from sqlalchemy import ColumnElement, Exists, ScalarSelect, Select, func, or_, select, update
 from sqlalchemy.orm import Session, selectinload, with_expression
 
-from app.models.enums import GameStatus, PlacementPhase
+from app.models.enums import GameStatus
 from app.models.game import Game
 from app.models.game_player import GamePlayer
 from app.models.placement import Placement
@@ -58,12 +58,8 @@ def list_closed_games_of_user_with_own_placements(
         .options(
             selectinload(Game.snapshot).selectinload(TemplateSnapshot.tiers),
             selectinload(Game.snapshot).selectinload(TemplateSnapshot.tiles),
-            selectinload(
-                Game.placements.and_(
-                    Placement.phase == PlacementPhase.FINAL,
-                    Placement.player_id.in_(player_ids_of_user),
-                )
-            ),
+            selectinload(Game.placements.and_(Placement.player_id.in_(player_ids_of_user))),
+            selectinload(Game.rounds),
         )
     )
     return list(session.scalars(statement).all())

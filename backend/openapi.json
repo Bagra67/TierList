@@ -9705,6 +9705,13 @@
             },
             "type": "array",
             "title": "Placements"
+          },
+          "round_placements": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRoundPlacement"
+            },
+            "type": "array",
+            "title": "Round Placements"
           }
         },
         "type": "object",
@@ -9713,10 +9720,11 @@
           "started_at",
           "closed_at",
           "results_url",
-          "placements"
+          "placements",
+          "round_placements"
         ],
         "title": "ExportedGame",
-        "description": "A closed game the account played or hosted; `results_url` is null when moderation hid the\nresults, `placements` is empty when the host did not play."
+        "description": "A closed game the account played or hosted; `results_url` is null when moderation hid the\nresults, `placements` (the final ones) and `round_placements` are empty when the host did not\nplay."
       },
       "ExportedImage": {
         "properties": {
@@ -9909,6 +9917,75 @@
         ],
         "title": "ExportedRoom",
         "description": "A room where the account has a seat; `is_host` is true when the account is its host."
+      },
+      "ExportedRoundPlacement": {
+        "properties": {
+          "item_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Text"
+          },
+          "item_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Image Url"
+          },
+          "tier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tier Name"
+          },
+          "decision_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Seconds"
+          },
+          "move_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Move Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_text",
+          "item_image_url",
+          "tier_name",
+          "decision_seconds",
+          "move_count"
+        ],
+        "title": "ExportedRoundPlacement",
+        "description": "Where the account placed an item during its round, in round order: `tier_name` is null when\nthe account was absent, `decision_seconds` is the time from the start of the round to the first\ndrop, `move_count` how many times the item was moved again during the round (null for games\nplayed before it was recorded)."
       },
       "ExportedTemplate": {
         "properties": {

@@ -2307,7 +2307,8 @@ export interface components {
         /**
          * ExportedGame
          * @description A closed game the account played or hosted; `results_url` is null when moderation hid the
-         *     results, `placements` is empty when the host did not play.
+         *     results, `placements` (the final ones) and `round_placements` are empty when the host did not
+         *     play.
          */
         ExportedGame: {
             /** Template Name */
@@ -2323,6 +2324,8 @@ export interface components {
             results_url: string | null;
             /** Placements */
             placements: components["schemas"]["ExportedPlacement"][];
+            /** Round Placements */
+            round_placements: components["schemas"]["ExportedRoundPlacement"][];
         };
         /**
          * ExportedImage
@@ -2396,6 +2399,25 @@ export interface components {
              * Format: date-time
              */
             joined_at: string;
+        };
+        /**
+         * ExportedRoundPlacement
+         * @description Where the account placed an item during its round, in round order: `tier_name` is null when
+         *     the account was absent, `decision_seconds` is the time from the start of the round to the first
+         *     drop, `move_count` how many times the item was moved again during the round (null for games
+         *     played before it was recorded).
+         */
+        ExportedRoundPlacement: {
+            /** Item Text */
+            item_text: string | null;
+            /** Item Image Url */
+            item_image_url: string | null;
+            /** Tier Name */
+            tier_name: string | null;
+            /** Decision Seconds */
+            decision_seconds: number | null;
+            /** Move Count */
+            move_count: number | null;
         };
         /**
          * ExportedTemplate
