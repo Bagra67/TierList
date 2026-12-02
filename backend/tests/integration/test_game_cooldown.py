@@ -167,6 +167,27 @@ def test_a_move_in_the_cooldown_only_changes_the_final_placement(
     )
 
 
+def test_neither_a_shift_by_a_later_item_nor_a_cooldown_move_counts_as_a_round_re_drop(
+    auth_client: TestClient,
+    db_session: Session,
+    alice: dict[str, str],
+    alice_room: JsonObject,
+    alice_in_cooldown: JsonObject,
+):
+    place(
+        auth_client,
+        alice_room["code"],
+        tile_id(db_session, "Tile 0"),
+        tier_id(db_session, "A"),
+        0,
+        alice,
+    )
+
+    db_session.expire_all()
+    (round_placement,) = placements_of(db_session, "Tile 0", PlacementPhase.ROUND)
+    assert round_placement.round_move_count == 0
+
+
 def test_a_missed_item_is_caught_up_and_keeps_its_absent_vote(
     auth_client: TestClient,
     db_session: Session,

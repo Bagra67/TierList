@@ -125,6 +125,53 @@ def test_moving_the_item_in_the_same_round_replaces_the_placement(
     assert len(room_events.events) == event_count
 
 
+def round_move_count(db_session: Session, tile: str) -> int | None:
+    db_session.expire_all()
+    return db_session.scalars(
+        select(Placement.round_move_count).where(
+            Placement.snapshot_tile_id == uuid.UUID(tile), Placement.phase == PlacementPhase.ROUND
+        )
+    ).one()
+
+
+def test_each_re_drop_that_moves_the_item_in_its_round_is_counted(
+    auth_client: TestClient,
+    db_session: Session,
+    alice: dict[str, str],
+    alice_room: JsonObject,
+):
+    code: str = alice_room["code"]
+    started: JsonObject = start_game(auth_client, code, alice)
+    tier_s: str = started["game"]["tiers"][0]["id"]
+    tier_b: str = started["game"]["tiers"][2]["id"]
+    tile: str = tile_of_round(db_session, 1)
+
+    place(auth_client, code, tile, tier_s, 0, alice)
+    first_drop: int | None = round_move_count(db_session, tile)
+    place(auth_client, code, tile, tier_b, 0, alice)
+    place(auth_client, code, tile, tier_s, 0, alice)
+
+    assert first_drop == 0
+    assert round_move_count(db_session, tile) == 2
+
+
+def test_a_re_drop_on_the_same_spot_is_not_counted(
+    auth_client: TestClient,
+    db_session: Session,
+    alice: dict[str, str],
+    alice_room: JsonObject,
+):
+    code: str = alice_room["code"]
+    started: JsonObject = start_game(auth_client, code, alice)
+    tier_a: str = started["game"]["tiers"][1]["id"]
+    tile: str = tile_of_round(db_session, 1)
+
+    place(auth_client, code, tile, tier_a, 0, alice)
+    place(auth_client, code, tile, tier_a, 5, alice)
+
+    assert round_move_count(db_session, tile) == 0
+
+
 def test_positions_stay_continuous_and_past_items_keep_their_order(
     auth_client: TestClient, db_session: Session, alice: dict[str, str], alice_room: JsonObject
 ):
