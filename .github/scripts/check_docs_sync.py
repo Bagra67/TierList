@@ -50,10 +50,14 @@ def find_unpaired_docs(markdown_paths: Iterable[str]) -> list[Problem]:
     ]
 
 
-def find_bad_language_switchers(root: Path, markdown_paths: Iterable[str]) -> list[Problem]:
+def find_bad_language_switchers(
+    root: Path, markdown_paths: Iterable[str]
+) -> list[Problem]:
     problems = []
     for path in sorted(p for p in markdown_paths if is_bilingual_doc(p)):
-        head = (root / path).read_text(encoding="utf-8").splitlines()[:SWITCHER_MAX_LINE]
+        head = (
+            (root / path).read_text(encoding="utf-8").splitlines()[:SWITCHER_MAX_LINE]
+        )
         switcher = expected_switcher(path)
         if switcher not in (line.strip() for line in head):
             problems.append(
@@ -99,9 +103,15 @@ def changed_paths_with_renames_as_delete_and_add(root: Path, base: str) -> list[
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Check that the bilingual READMEs stay in sync.")
-    parser.add_argument("--base", help="commit the changes are compared with (the PR base)")
-    parser.add_argument("--skip-sync", action="store_true", help="skip the checks on changes")
+    parser = argparse.ArgumentParser(
+        description="Check that the bilingual READMEs stay in sync."
+    )
+    parser.add_argument(
+        "--base", help="commit the changes are compared with (the PR base)"
+    )
+    parser.add_argument(
+        "--skip-sync", action="store_true", help="skip the checks on changes"
+    )
     args = parser.parse_args()
 
     root = Path(git_lines(Path.cwd(), "rev-parse", "--show-toplevel")[0])

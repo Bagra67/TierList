@@ -1,7 +1,7 @@
 import math
 import uuid
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from fractions import Fraction
 
 
@@ -15,9 +15,9 @@ class BoardPlacement:
 class PlayerRanking:
     final_placements: Mapping[uuid.UUID, BoardPlacement]
     absent_tile_ids: frozenset[uuid.UUID]
-    round_placements: Mapping[uuid.UUID, BoardPlacement] = field(default_factory=dict)
-    decision_seconds: Mapping[uuid.UUID, float] = field(default_factory=dict)
-    move_counts: Mapping[uuid.UUID, int] = field(default_factory=dict)
+    round_placements: Mapping[uuid.UUID, BoardPlacement]
+    decision_seconds: Mapping[uuid.UUID, float]
+    move_counts: Mapping[uuid.UUID, int]
 
 
 @dataclass(frozen=True)
@@ -36,6 +36,7 @@ class GameResults:
     items: Mapping[uuid.UUID, ItemResults]
     median_ranking: tuple[tuple[uuid.UUID, ...], ...]
     unranked_tile_ids: tuple[uuid.UUID, ...]
+    counted_scores: tuple[Mapping[uuid.UUID, Fraction], ...]
 
 
 def compute_results(
@@ -44,14 +45,14 @@ def compute_results(
     players: Sequence[PlayerRanking],
     include_absent_votes: bool,
 ) -> GameResults:
-    scores_per_player: list[dict[uuid.UUID, Fraction]] = []
-    for player in players:
-        scores_per_player.append(fine_scores_of(player))
+    counted_scores: tuple[dict[uuid.UUID, Fraction], ...] = tuple(
+        _counted_scores_of(player, include_absent_votes) for player in players
+    )
 
     items: dict[uuid.UUID, ItemResults] = {}
     for tile_id in tile_ids:
         items[tile_id] = _item_results(
-            tile_id, tier_count, players, scores_per_player, include_absent_votes
+            tile_id, tier_count, players, counted_scores, include_absent_votes
         )
 
     median_ranking: tuple[tuple[uuid.UUID, ...], ...] = _median_ranking(tier_count, tile_ids, items)
@@ -63,7 +64,23 @@ def compute_results(
         items=items,
         median_ranking=median_ranking,
         unranked_tile_ids=tuple(unranked_tile_ids),
+        counted_scores=counted_scores,
     )
+
+
+def mean_of(values: Sequence[Fraction]) -> Fraction:
+    return sum(values, Fraction(0)) / len(values)
+
+
+def _counted_scores_of(
+    player: PlayerRanking, include_absent_votes: bool
+) -> dict[uuid.UUID, Fraction]:
+    scores: dict[uuid.UUID, Fraction] = fine_scores_of(player)
+    if include_absent_votes:
+        return scores
+    return {
+        tile_id: score for tile_id, score in scores.items() if tile_id not in player.absent_tile_ids
+    }
 
 
 def fine_scores_of(player: PlayerRanking) -> dict[uuid.UUID, Fraction]:
@@ -84,24 +101,21 @@ def _item_results(
     tile_id: uuid.UUID,
     tier_count: int,
     players: Sequence[PlayerRanking],
-    scores_per_player: Sequence[Mapping[uuid.UUID, Fraction]],
+    counted_scores: Sequence[Mapping[uuid.UUID, Fraction]],
     include_absent_votes: bool,
 ) -> ItemResults:
     voters_per_tier: list[list[int]] = [[] for _ in range(tier_count)]
     absent_player_indexes: list[int] = []
     scores: list[Fraction] = []
     for player_index, (player, player_scores) in enumerate(
-        zip(players, scores_per_player, strict=True)
+        zip(players, counted_scores, strict=True)
     ):
-        if not include_absent_votes and tile_id in player.absent_tile_ids:
-            continue
-        placement: BoardPlacement | None = player.final_placements.get(tile_id)
-        if placement is None:
-            if include_absent_votes:
-                absent_player_indexes.append(player_index)
-            continue
-        voters_per_tier[placement.tier_index].append(player_index)
-        scores.append(player_scores[tile_id])
+        score: Fraction | None = player_scores.get(tile_id)
+        if score is not None:
+            voters_per_tier[math.floor(score)].append(player_index)
+            scores.append(score)
+        elif include_absent_votes and tile_id not in player.final_placements:
+            absent_player_indexes.append(player_index)
 
     votes_per_tier: tuple[int, ...] = tuple(len(voters) for voters in voters_per_tier)
     voters: tuple[tuple[int, ...], ...] = tuple(tuple(voters) for voters in voters_per_tier)
@@ -116,7 +130,7 @@ def _item_results(
             median_tier_index=None,
         )
     median_score: Fraction = _median_score(scores)
-    mean_score: Fraction = sum(scores, Fraction(0)) / len(scores)
+    mean_score: Fraction = mean_of(scores)
     return ItemResults(
         votes_per_tier=votes_per_tier,
         absent_count=len(absent_player_indexes),

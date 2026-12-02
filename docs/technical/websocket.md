@@ -242,6 +242,7 @@ A small Python script (the `websockets` package comes with the backend dependenc
 ```python
 import asyncio, json, websockets
 
+
 async def main():
     async with websockets.connect(
         "ws://127.0.0.1:5173/api/rooms/K7P2QX/ws", origin="http://localhost:5173"
@@ -249,6 +250,7 @@ async def main():
         await socket.send(json.dumps({"type": "auth", "access_token": "<token>"}))
         while True:
             print(await socket.recv())
+
 
 asyncio.run(main())
 ```

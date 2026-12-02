@@ -81,7 +81,13 @@ def progress(svg: Svg, x, y, t: Translator, number=4, total=12) -> None:
         HEAD,
         stretch=115,
     )
-    bx = x + estimated_head_width(t("rooms.game.itemProgress", number=number, total=total), 22) + 24
+    bx = (
+        x
+        + estimated_head_width(
+            t("rooms.game.itemProgress", number=number, total=total), 22
+        )
+        + 24
+    )
     svg.rect(bx, y + 6, 240, 8, MUTED, rx=4)
     svg.rect(bx, y + 6, 240 * number / total, 8, INK, rx=4)
 
@@ -99,7 +105,13 @@ def status_list(svg: Svg, x, y, w, t: Translator, people: list[PersonStatus]) ->
         dot(svg, x + 8, ry + 9, online)
         svg.text(x + 22, ry + 14, name, 14, 500)
         svg.text(
-            x + w, ry + 14, t(f"rooms.game.status.{status}"), 13, 500, colors[status], anchor="end"
+            x + w,
+            ry + 14,
+            t(f"rooms.game.status.{status}"),
+            13,
+            500,
+            colors[status],
+            anchor="end",
         )
 
 
@@ -124,13 +136,21 @@ def template_editor(t: Translator) -> Svg:
     button(svg, 32, 558, "+ " + t("templates.editor.addTier"), "secondary")
     svg.text(394, 212, t("templates.editor.tiles"), 24, 900, INK, HEAD, stretch=115)
     svg.text(
-        928, 212, t("templates.editor.tileCount", count=12, max=32), 14, 500, MUTED_FG, anchor="end"
+        928,
+        212,
+        t("templates.editor.tileCount", count=12, max=32),
+        14,
+        500,
+        MUTED_FG,
+        anchor="end",
     )
     for index, item in enumerate(items):
         col, row = index % 6, index // 6
         x, y = 394 + col * 90, 228 + row * 100
         svg.rect(x, y, 82, 92, CARD, BORDER, rx=10)
-        svg.rect(x + 6, y + 6, 70, 56, PLACEHOLDER_IMAGE_COLOR_BY_ITEM.get(item, MUTED), rx=6)
+        svg.rect(
+            x + 6, y + 6, 70, 56, PLACEHOLDER_IMAGE_COLOR_BY_ITEM.get(item, MUTED), rx=6
+        )
         svg.text(x + 41, y + 80, item, 12, 600, INK, anchor="middle")
     panel(svg, 394, 444, 534, 196, "dashed")
     svg.rect(410, 460, 120, 120, "none", BORDER, rx=10, dash=True, sw=2)
@@ -176,7 +196,17 @@ def room_settings(t: Translator) -> Svg:
 def join(t: Translator) -> Svg:
     svg = Svg(t("rooms.join.title"), 960, 580)
     header(svg, t, None)
-    svg.text(480, 116, t("rooms.join.title"), 32, 900, INK, HEAD, anchor="middle", stretch=125)
+    svg.text(
+        480,
+        116,
+        t("rooms.join.title"),
+        32,
+        900,
+        INK,
+        HEAD,
+        anchor="middle",
+        stretch=125,
+    )
     svg.text(480, 146, t("home.joinRoom.code"), 14, 500, MUTED_FG, anchor="middle")
     svg.text(
         480,
@@ -205,16 +235,29 @@ def join(t: Translator) -> Svg:
 def lobby(t: Translator) -> Svg:
     svg = Svg("Lobby", 960, 600)
     header(svg, t, "Alex")
-    svg.text(32, 108, t("rooms.lobby.title", code="K7P2QX"), 32, 900, INK, HEAD, stretch=125)
-    svg.text(32, 134, t("rooms.lobby.template", name=TEMPLATE_NAME[t.lang]), 14, 500, MUTED_FG)
+    svg.text(
+        32, 108, t("rooms.lobby.title", code="K7P2QX"), 32, 900, INK, HEAD, stretch=125
+    )
+    svg.text(
+        32,
+        134,
+        t("rooms.lobby.template", name=TEMPLATE_NAME[t.lang]),
+        14,
+        500,
+        MUTED_FG,
+    )
     panel(svg, 32, 156, 560, 148)
     svg.text(56, 186, t("rooms.lobby.code"), 14, 600)
-    svg.text(56, 240, "K7P2QX", 40, 900, INK, HEAD, stretch=125, extra=' letter-spacing="1"')
+    svg.text(
+        56, 240, "K7P2QX", 40, 900, INK, HEAD, stretch=125, extra=' letter-spacing="1"'
+    )
     svg.text(330, 186, t("rooms.lobby.link"), 14, 600)
     svg.rect(330, 198, 238, 36, CARD, INPUT, rx=8)
     svg.text(342, 221, "tierlist.app/r/K7P2QX", 14, 400)
     button(svg, 330, 248, t("rooms.lobby.copyLink"), "outline")
-    svg.text(32, 340, t("rooms.lobby.participants", count=3), 20, 900, INK, HEAD, stretch=115)
+    svg.text(
+        32, 340, t("rooms.lobby.participants", count=3), 20, 900, INK, HEAD, stretch=115
+    )
     panel(svg, 32, 352, 560, 150)
     people = [
         ("Alex", t("rooms.lobby.admin"), True),
@@ -229,7 +272,14 @@ def lobby(t: Translator) -> Svg:
         svg.text(72, ry + 30, name, 14, 600)
         if role:
             fill, color = (SPOT, INK) if index == 0 else (MUTED, MUTED_FG)
-            tag(svg, 72 + estimated_text_width(name, 14, 600) + 12, ry + 15, role, fill, color)
+            tag(
+                svg,
+                72 + estimated_text_width(name, 14, 600) + 12,
+                ry + 15,
+                role,
+                fill,
+                color,
+            )
         svg.text(
             568,
             ry + 30,
@@ -242,7 +292,11 @@ def lobby(t: Translator) -> Svg:
     panel(svg, 616, 156, 312, 216)
     svg.text(640, 190, t("rooms.settings.title"), 20, 900, INK, HEAD, stretch=115)
     button(
-        svg, 904 - button_width(t("rooms.settings.edit")), 168, t("rooms.settings.edit"), "outline"
+        svg,
+        904 - button_width(t("rooms.settings.edit")),
+        168,
+        t("rooms.settings.edit"),
+        "outline",
     )
     lines = [
         t("rooms.settings.summary.itemOrder.random"),
@@ -255,12 +309,23 @@ def lobby(t: Translator) -> Svg:
         svg.text(640, 230 + index * 28, "• " + line, 13, 400, INK)
     button(svg, 616, 388, t("rooms.lobby.start.submit"), "default", h=40, w=312)
     button(svg, 616, 438, t("rooms.lobby.close.open"), "destructive", h=36, w=312)
-    svg.text(32, 538, t("rooms.lobby.pastGames.title", count=1), 20, 900, INK, HEAD, stretch=115)
+    svg.text(
+        32,
+        538,
+        t("rooms.lobby.pastGames.title", count=1),
+        20,
+        900,
+        INK,
+        HEAD,
+        stretch=115,
+    )
     panel(svg, 32, 552, 896, 40)
     svg.text(
         56,
         577,
-        TEMPLATE_NAME[t.lang] + " — " + t("rooms.lobby.pastGames.players_other", count=3),
+        TEMPLATE_NAME[t.lang]
+        + " — "
+        + t("rooms.lobby.pastGames.players_other", count=3),
         14,
         500,
     )
@@ -354,8 +419,19 @@ def cooldown(t: Translator) -> Svg:
     items = ITEMS[t.lang]
     svg = Svg(t("rooms.game.cooldown.title"), 960, 600)
     header(svg, t, "Lou")
-    svg.rect(24, 72, 912, 512, FINAL_BOARD_BG, FINAL_BOARD_WARNING, rx=16, sw=2, opacity=None)
-    svg.text(48, 116, t("rooms.game.cooldown.title"), 26, 900, FINAL_BOARD_FG, HEAD, stretch=115)
+    svg.rect(
+        24, 72, 912, 512, FINAL_BOARD_BG, FINAL_BOARD_WARNING, rx=16, sw=2, opacity=None
+    )
+    svg.text(
+        48,
+        116,
+        t("rooms.game.cooldown.title"),
+        26,
+        900,
+        FINAL_BOARD_FG,
+        HEAD,
+        stretch=115,
+    )
     svg.text(912, 120, "0:42", 40, 900, FINAL_BOARD_WARNING, HEAD, anchor="end")
     svg.text(48, 144, t("rooms.game.cooldown.hint"), 14, 400, FINAL_BOARD_MUTED_FG)
     rows = [
@@ -381,7 +457,13 @@ def cooldown(t: Translator) -> Svg:
     for index, item in enumerate((items[4], items[11])):
         ry = 214 + index * 66
         width = chip(
-            svg, 688, ry, item, 52, dark=True, art=PLACEHOLDER_IMAGE_COLOR_BY_ITEM.get(item)
+            svg,
+            688,
+            ry,
+            item,
+            52,
+            dark=True,
+            art=PLACEHOLDER_IMAGE_COLOR_BY_ITEM.get(item),
         )
         tag(
             svg,
@@ -391,7 +473,16 @@ def cooldown(t: Translator) -> Svg:
             FINAL_BOARD_PRIMARY,
             FINAL_BOARD_ON_PRIMARY,
         )
-    button(svg, 668, 432, t("rooms.game.cooldown.end.open"), "outline", h=40, w=244, dark=True)
+    button(
+        svg,
+        668,
+        432,
+        t("rooms.game.cooldown.end.open"),
+        "outline",
+        h=40,
+        w=244,
+        dark=True,
+    )
     return svg
 
 
@@ -400,13 +491,24 @@ def results(t: Translator) -> Svg:
     svg = Svg(t("results.title", name=TEMPLATE_NAME[t.lang]), 960, 620)
     header(svg, t, "Alex")
     svg.text(
-        32, 108, t("results.title", name=TEMPLATE_NAME[t.lang]), 30, 900, INK, HEAD, stretch=125
+        32,
+        108,
+        t("results.title", name=TEMPLATE_NAME[t.lang]),
+        30,
+        900,
+        INK,
+        HEAD,
+        stretch=125,
     )
     segmented(
         svg,
         32,
         128,
-        [t("results.tabs.median"), t("results.tabs.overall"), t("results.tabs.players")],
+        [
+            t("results.tabs.median"),
+            t("results.tabs.overall"),
+            t("results.tabs.players"),
+        ],
         0,
     )
     checkbox(svg, 400, 140, t("results.includeAbsentVotes"))
@@ -430,7 +532,13 @@ def results(t: Translator) -> Svg:
         [items[4]],
     ]
     tier_rows(
-        svg, 32, 188, 580, rows, row_h=56, image_color_by_item=PLACEHOLDER_IMAGE_COLOR_BY_ITEM
+        svg,
+        32,
+        188,
+        580,
+        rows,
+        row_h=56,
+        image_color_by_item=PLACEHOLDER_IMAGE_COLOR_BY_ITEM,
     )
     panel(svg, 636, 188, 292, 300)
     svg.text(656, 220, t("results.votes.title", item=items[11]), 16, 700)

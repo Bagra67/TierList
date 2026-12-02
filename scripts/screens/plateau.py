@@ -21,7 +21,11 @@ MUTED, MUTED_FG, PRIMARY, ON_PRIMARY = "#E9EAF3", "#5E5878", "#D41E5B", "#FFFFFF
 SPOT, INPUT, SUCCESS, DESTRUCTIVE = "#FFC22E", "#8C88A6", "#168057", "#B32517"
 FINAL_BOARD_BG, FINAL_BOARD_CARD, FINAL_BOARD_FG = "#140F2B", "#1D1640", "#ECEAF6"
 FINAL_BOARD_BORDER, FINAL_BOARD_MUTED_FG = "#3A3170", "#A49FBF"
-FINAL_BOARD_PRIMARY, FINAL_BOARD_ON_PRIMARY, FINAL_BOARD_WARNING = "#FF5C8A", "#140F2B", "#FFC22E"
+FINAL_BOARD_PRIMARY, FINAL_BOARD_ON_PRIMARY, FINAL_BOARD_WARNING = (
+    "#FF5C8A",
+    "#140F2B",
+    "#FFC22E",
+)
 TIERS: list[tuple[str, str]] = [
     ("S", "#FF3B6B"),
     ("A", "#FF8A2A"),
@@ -66,9 +70,13 @@ class Translator:
 
 
 class Svg:
-    def __init__(self, title: str, width: int, height: int, background: str = BG) -> None:
+    def __init__(
+        self, title: str, width: int, height: int, background: str = BG
+    ) -> None:
         self.title, self.width, self.height = title, width, height
-        self.parts: list[str] = [f'<rect width="{width}" height="{height}" fill="{background}"/>']
+        self.parts: list[str] = [
+            f'<rect width="{width}" height="{height}" fill="{background}"/>'
+        ]
         self.chars_kept_in_font_subset: set[str] = set()
 
     def add(self, markup: str) -> None:
@@ -137,7 +145,9 @@ def estimated_head_width(s: str, size: float) -> float:
     return len(s) * size * 0.74
 
 
-def wrap(svg: Svg, x, y, text, width, size=13, line_h=18, fill=MUTED_FG, weight=400) -> float:
+def wrap(
+    svg: Svg, x, y, text, width, size=13, line_h=18, fill=MUTED_FG, weight=400
+) -> float:
     line: str = ""
     for word in text.split(" "):
         candidate: str = (line + " " + word).strip()
@@ -225,14 +235,26 @@ def panel(svg: Svg, x, y, w, h, variant="solid", dark=False) -> None:
             rx=16,
         )
     elif variant == "dashed":
-        svg.rect(x, y, w, h, "none", FINAL_BOARD_BORDER if dark else BORDER, rx=16, dash=True, sw=2)
+        svg.rect(
+            x,
+            y,
+            w,
+            h,
+            "none",
+            FINAL_BOARD_BORDER if dark else BORDER,
+            rx=16,
+            dash=True,
+            sw=2,
+        )
     elif variant == "muted":
         svg.rect(x, y, w, h, MUTED, rx=16)
 
 
 def chip(svg: Svg, x, y, label, h=44, dark=False, current=False, art=None) -> float:
     w: float = round(estimated_text_width(label) + 22 + (h if art else 0))
-    stroke, sw = (PRIMARY, 2) if current else (FINAL_BOARD_BORDER if dark else BORDER, 1)
+    stroke, sw = (
+        (PRIMARY, 2) if current else (FINAL_BOARD_BORDER if dark else BORDER, 1)
+    )
     svg.rect(x, y, w, h, FINAL_BOARD_CARD if dark else CARD, stroke, rx=8, sw=sw)
     tx: float = x + 11
     if art:
@@ -270,18 +292,34 @@ def tier_rows(
             f'a10 10 0 0 1 10-10z" fill="{color}"/>'
         )
         svg.text(
-            x + 36, ry + row_h / 2 + 11, letter, 30, 900, INK, HEAD, anchor="middle", stretch=125
+            x + 36,
+            ry + row_h / 2 + 11,
+            letter,
+            30,
+            900,
+            INK,
+            HEAD,
+            anchor="middle",
+            stretch=125,
         )
         cx: float = x + 80
         for item in rows[index] if index < len(rows) else []:
             cx += (
                 chip(
-                    svg, cx, ry + 6, item, row_h - 12, dark=dark, art=image_color_by_item.get(item)
+                    svg,
+                    cx,
+                    ry + 6,
+                    item,
+                    row_h - 12,
+                    dark=dark,
+                    art=image_color_by_item.get(item),
                 )
                 + 6
             )
         if dashed_slot_tier == index:
-            svg.rect(cx, ry + 6, 120, row_h - 12, "none", PRIMARY, rx=8, dash=True, sw=2)
+            svg.rect(
+                cx, ry + 6, 120, row_h - 12, "none", PRIMARY, rx=8, dash=True, sw=2
+            )
     return y + len(TIERS) * (row_h + 6)
 
 
@@ -430,7 +468,9 @@ def build(screens: dict[str, Screen], out_dir: str) -> None:
         t: Translator = Translator(translations, lang)
         chars: set[str] = _chars_written_by(screens, t)
         with tempfile.TemporaryDirectory() as fonts_dir:
-            css: str = fonts_css(subset_fonts("".join(sorted(chars)) + "0123456789", fonts_dir))
+            css: str = fonts_css(
+                subset_fonts("".join(sorted(chars)) + "0123456789", fonts_dir)
+            )
         for name, draw in screens.items():
             path: str = os.path.join(out_dir, f"{name}.{lang}.svg")
             with open(path, "w", encoding="utf-8", newline="\n") as f:

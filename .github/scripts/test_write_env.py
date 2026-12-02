@@ -15,7 +15,10 @@ def source_with_bash(content: str, name: str) -> str:
     script = f"set -a\n{content}set +a\nprintf '%s' \"${name}\""
     full_bash_path_not_wsl_launcher = shutil.which("bash") or "bash"
     return subprocess.run(
-        [full_bash_path_not_wsl_launcher, "-c", script], capture_output=True, text=True, check=True
+        [full_bash_path_not_wsl_launcher, "-c", script],
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout
 
 
@@ -26,7 +29,9 @@ class RenderEnvFileTest(unittest.TestCase):
             self.assertIn(f"{name}='value-of-{name.lower()}'\n", content)
 
     def test_the_cookie_is_always_secure(self):
-        self.assertIn("AUTH_COOKIE_SECURE='true'\n", render_env_file(complete_environment()))
+        self.assertIn(
+            "AUTH_COOKIE_SECURE='true'\n", render_env_file(complete_environment())
+        )
 
     def test_a_missing_required_variable_is_refused(self):
         environ = complete_environment()
@@ -38,7 +43,9 @@ class RenderEnvFileTest(unittest.TestCase):
         self.assertIn("JWT_SECRET_KEY", str(raised.exception))
 
     def test_optional_variables_are_written_only_when_set(self):
-        content = render_env_file(complete_environment(GOOGLE_CLIENT_ID="client-id", LOG_LEVEL=""))
+        content = render_env_file(
+            complete_environment(GOOGLE_CLIENT_ID="client-id", LOG_LEVEL="")
+        )
         self.assertIn("GOOGLE_CLIENT_ID='client-id'\n", content)
         for name in OPTIONAL:
             if name != "GOOGLE_CLIENT_ID":

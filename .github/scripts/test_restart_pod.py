@@ -77,7 +77,11 @@ class RestartPodTest(unittest.TestCase):
         return panel
 
     def configured(self, panel: FakePanel) -> dict[str, str]:
-        return {"PANEL_URL": panel.url, "PANEL_SERVER_ID": "123456", "PANEL_API_KEY": "secret-key"}
+        return {
+            "PANEL_URL": panel.url,
+            "PANEL_SERVER_ID": "123456",
+            "PANEL_API_KEY": "secret-key",
+        }
 
     def test_without_server_or_key_the_restart_is_left_to_the_panel(self):
         code, summary, outputs = run_script(PANEL_API_KEY="secret-key")
@@ -126,14 +130,18 @@ class RestartPodTest(unittest.TestCase):
         panel = self.panel(429, 429)
         code, summary, _ = run_script(**self.configured(panel))
         self.assertEqual(code, 1)
-        self.assertIn("too many requests to the panel (429), even after a new try", summary)
+        self.assertIn(
+            "too many requests to the panel (429), even after a new try", summary
+        )
         self.assertEqual(len(panel.requests), 2)
 
     def test_an_unreachable_panel_fails(self):
         panel = self.panel()
         url = panel.url
         panel.close()
-        code, summary, _ = run_script(PANEL_URL=url, PANEL_SERVER_ID="123456", PANEL_API_KEY="k")
+        code, summary, _ = run_script(
+            PANEL_URL=url, PANEL_SERVER_ID="123456", PANEL_API_KEY="k"
+        )
         self.assertEqual(code, 1)
         self.assertIn("could not be reached", summary)
 

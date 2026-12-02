@@ -31,7 +31,13 @@ def ranking(
     for tier_index, tile_ids in tiers.items():
         for position, tile_id in enumerate(tile_ids):
             final_placements[tile_id] = BoardPlacement(tier_index=tier_index, position=position)
-    return PlayerRanking(final_placements=final_placements, absent_tile_ids=absent_tile_ids)
+    return PlayerRanking(
+        final_placements=final_placements,
+        absent_tile_ids=absent_tile_ids,
+        round_placements=final_placements,
+        decision_seconds={},
+        move_counts={},
+    )
 
 
 def test_results_md_example_1_median_ranking_without_absent_votes() -> None:
@@ -223,6 +229,9 @@ def test_fine_score_ignores_gaps_between_positions() -> None:
             BARBECUE: BoardPlacement(tier_index=A, position=10),
         },
         absent_tile_ids=frozenset(),
+        round_placements={},
+        decision_seconds={},
+        move_counts={},
     )
 
     results: GameResults = compute_results(2, [PAPRIKA, BARBECUE], [gapped], True)

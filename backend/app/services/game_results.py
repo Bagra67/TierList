@@ -43,11 +43,7 @@ class GameResultsService:
             tier.id: index for index, tier in enumerate(game.snapshot.tiers)
         }
         tile_ids: list[uuid.UUID] = [tile.id for tile in game.snapshot.tiles]
-        round_starts: dict[uuid.UUID, datetime] = {
-            game_round.snapshot_tile_id: game_round.started_at
-            for game_round in game.rounds
-            if game_round.started_at is not None
-        }
+        round_starts: dict[uuid.UUID, datetime] = round_starts_of(game)
         placements_per_player: dict[uuid.UUID, list[Placement]] = {}
         for placement in game.placements:
             if placement.player_id is not None:
@@ -75,6 +71,14 @@ class GameResultsService:
             statistics=statistics,
             boards=tuple(boards),
         )
+
+
+def round_starts_of(game: Game) -> dict[uuid.UUID, datetime]:
+    return {
+        game_round.snapshot_tile_id: game_round.started_at
+        for game_round in game.rounds
+        if game_round.started_at is not None
+    }
 
 
 def _ranking_of(

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from app.models.enums import ChangeOfMindKind
-from app.services.results import BoardPlacement, GameResults, PlayerRanking, fine_scores_of
+from app.services.results import BoardPlacement, GameResults, PlayerRanking, mean_of
 
 PLAYERS_FOR_AGREEMENT_EXTREMES: int = 3
 PLAYERS_FOR_DECISION_TIMES: int = 2
@@ -88,9 +88,7 @@ def compute_statistics(
     include_absent_votes: bool,
     results: GameResults,
 ) -> GameStatistics:
-    counted: list[dict[uuid.UUID, Fraction]] = [
-        counted_scores(player, include_absent_votes) for player in players
-    ]
+    counted: Sequence[Mapping[uuid.UUID, Fraction]] = results.counted_scores
     means: dict[uuid.UUID, Fraction] = {
         tile_id: item.mean_score
         for tile_id, item in results.items.items()
@@ -122,15 +120,6 @@ def compute_statistics(
     )
 
 
-def counted_scores(player: PlayerRanking, include_absent_votes: bool) -> dict[uuid.UUID, Fraction]:
-    scores: dict[uuid.UUID, Fraction] = fine_scores_of(player)
-    if include_absent_votes:
-        return scores
-    return {
-        tile_id: score for tile_id, score in scores.items() if tile_id not in player.absent_tile_ids
-    }
-
-
 def mean_ranking_of(
     tier_count: int, tile_ids: Sequence[uuid.UUID], results: GameResults
 ) -> tuple[tuple[tuple[uuid.UUID, ...], ...], tuple[uuid.UUID, ...]]:
@@ -153,23 +142,18 @@ def mean_ranking_of(
 def spread_extremes(
     tile_ids: Sequence[uuid.UUID], counted: Sequence[Mapping[uuid.UUID, Fraction]]
 ) -> tuple[uuid.UUID | None, uuid.UUID | None]:
-    most_consensual: tuple[Fraction, uuid.UUID] | None = None
-    most_divisive: tuple[Fraction, uuid.UUID] | None = None
+    variances: list[tuple[Fraction, uuid.UUID]] = []
     for tile_id in tile_ids:
         scores: list[Fraction] = [
             player_scores[tile_id] for player_scores in counted if tile_id in player_scores
         ]
-        if len(scores) < VOTES_FOR_SPREAD:
-            continue
-        variance: Fraction = _variance(scores)
-        if most_consensual is None or variance < most_consensual[0]:
-            most_consensual = (variance, tile_id)
-        if most_divisive is None or variance > most_divisive[0]:
-            most_divisive = (variance, tile_id)
-    return (
-        most_consensual[1] if most_consensual else None,
-        most_divisive[1] if most_divisive else None,
-    )
+        if len(scores) >= VOTES_FOR_SPREAD:
+            variances.append((_variance(scores), tile_id))
+    if not variances:
+        return None, None
+    most_consensual: tuple[Fraction, uuid.UUID] = min(variances, key=lambda entry: entry[0])
+    most_divisive: tuple[Fraction, uuid.UUID] = max(variances, key=lambda entry: entry[0])
+    return most_consensual[1], most_divisive[1]
 
 
 def deviation_extremes(
@@ -180,7 +164,7 @@ def deviation_extremes(
         if not scores:
             continue
         gaps: list[Fraction] = [abs(score - means[tile_id]) for tile_id, score in scores.items()]
-        deviations.append((_mean(gaps), player_index))
+        deviations.append((mean_of(gaps), player_index))
     if len(deviations) < PLAYERS_FOR_AGREEMENT_EXTREMES:
         return None, None
     mainstream: tuple[Fraction, int] = min(deviations, key=lambda deviation: deviation[0])
@@ -198,7 +182,7 @@ def agreement_extremes(
             common: set[uuid.UUID] = set(counted[first]) & set(counted[second])
             if not common:
                 continue
-            gap: Fraction = _mean(
+            gap: Fraction = mean_of(
                 [abs(counted[first][tile_id] - counted[second][tile_id]) for tile_id in common]
             )
             agreement: Fraction = max(Fraction(0), 1 - gap / tier_count)
@@ -215,21 +199,21 @@ def agreement_extremes(
 def hot_takes_of(
     tile_ids: Sequence[uuid.UUID], counted: Sequence[Mapping[uuid.UUID, Fraction]]
 ) -> tuple[HotTake, ...]:
+    score_sums: dict[uuid.UUID, Fraction] = {}
+    vote_counts: dict[uuid.UUID, int] = {}
+    for scores in counted:
+        for tile_id, score in scores.items():
+            score_sums[tile_id] = score_sums.get(tile_id, Fraction(0)) + score
+            vote_counts[tile_id] = vote_counts.get(tile_id, 0) + 1
     hot_takes: list[HotTake] = []
     for player_index, scores in enumerate(counted):
         furthest: tuple[Fraction, uuid.UUID, Fraction] | None = None
         for tile_id in tile_ids:
-            if tile_id not in scores:
+            score: Fraction | None = scores.get(tile_id)
+            if score is None or vote_counts[tile_id] < 2:
                 continue
-            others: list[Fraction] = [
-                other[tile_id]
-                for other_index, other in enumerate(counted)
-                if other_index != player_index and tile_id in other
-            ]
-            if not others:
-                continue
-            others_mean: Fraction = _mean(others)
-            gap: Fraction = abs(scores[tile_id] - others_mean)
+            others_mean: Fraction = (score_sums[tile_id] - score) / (vote_counts[tile_id] - 1)
+            gap: Fraction = abs(score - others_mean)
             if furthest is None or gap > furthest[0]:
                 furthest = (gap, tile_id, others_mean)
         if furthest is None:
@@ -356,13 +340,9 @@ def _ordered(
     return sorted(tile_ids, key=lambda tile_id: placements[tile_id].position)
 
 
-def _mean(values: Sequence[Fraction]) -> Fraction:
-    return sum(values, Fraction(0)) / len(values)
-
-
 def _variance(values: Sequence[Fraction]) -> Fraction:
-    mean: Fraction = _mean(values)
-    return _mean([(value - mean) ** 2 for value in values])
+    mean: Fraction = mean_of(values)
+    return mean_of([(value - mean) ** 2 for value in values])
 
 
 def _percent(ratio: Fraction) -> int:

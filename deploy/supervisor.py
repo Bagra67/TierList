@@ -75,7 +75,9 @@ class Supervisor:
         print(READY_LINE, flush=True)
         while not self.stop_requested.wait(POLL_SECONDS):
             if self.process is not None and self.process.poll() is not None:
-                log(f"uvicorn s'est arrêté (code {self.process.returncode}) : redémarrage")
+                log(
+                    f"uvicorn s'est arrêté (code {self.process.returncode}) : redémarrage"
+                )
                 self.process = None
             if self.process is None and self.version is not None:
                 self._start(self.version)
@@ -112,7 +114,11 @@ class Supervisor:
         previous: str | None = self.version
         if self._activate(version):
             return
-        if self.process is None and previous is not None and not self.stop_requested.is_set():
+        if (
+            self.process is None
+            and previous is not None
+            and not self.stop_requested.is_set()
+        ):
             log(f"Retour à {previous}")
             self._start(previous)
 
@@ -147,7 +153,8 @@ class Supervisor:
         log(f"Préparation de {version}")
         try:
             preparation = subprocess.Popen(
-                ["bash", str(release_dir / "start.sh"), "prepare"], env=self._child_env()
+                ["bash", str(release_dir / "start.sh"), "prepare"],
+                env=self._child_env(),
             )
         except OSError as error:
             raise ReleaseError(f"start.sh prepare impossible : {error}") from error
@@ -157,7 +164,9 @@ class Supervisor:
                 preparation.wait()
                 raise ReleaseError("arrêt demandé pendant la préparation")
         if preparation.returncode != 0:
-            raise ReleaseError(f"start.sh prepare a échoué (code {preparation.returncode})")
+            raise ReleaseError(
+                f"start.sh prepare a échoué (code {preparation.returncode})"
+            )
 
     def _extract(self, version: str, release_dir: Path) -> None:
         archive: Path = self.releases_dir / f"tierlist-{version}.tar.gz"
@@ -265,7 +274,9 @@ def prune_releases(releases_dir: Path, version: str) -> None:
         return
     kept: int = 1
     for archive in archives:
-        old_version: str = archive.name.removeprefix("tierlist-").removesuffix(".tar.gz")
+        old_version: str = archive.name.removeprefix("tierlist-").removesuffix(
+            ".tar.gz"
+        )
         if old_version == version:
             continue
         if kept < KEEP_RELEASES:

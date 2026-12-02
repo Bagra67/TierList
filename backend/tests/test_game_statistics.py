@@ -233,6 +233,8 @@ def test_a_caught_up_item_is_not_a_change_of_mind():
         final_placements=board({S: [PAPRIKA, CUMIN]}),
         absent_tile_ids=frozenset({CUMIN}),
         round_placements=board({S: [PAPRIKA]}),
+        decision_seconds={},
+        move_counts={},
     )
 
     assert statistics_of([caught_up]).changes_of_mind == ()
