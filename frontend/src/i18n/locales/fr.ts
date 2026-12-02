@@ -109,7 +109,7 @@ export const fr = {
       content:
         "Contenus : vos modèles, les textes de leurs tuiles et les images que vous envoyez. Les images sont réencodées sans leurs métadonnées (données EXIF, position GPS). L'empreinte de chaque fichier envoyé est gardée, pour refuser le renvoi d'une image supprimée par la modération.",
       games:
-        'Parties : les salles que vous rejoignez, vos placements et les résultats des parties.',
+        "Parties : les salles que vous rejoignez, vos placements (avec l'heure et le nombre de vos dépôts pendant une manche) et les résultats des parties.",
       likes:
         "J'aime : les modèles publics que vous aimez. Seul le nombre de j'aime d'un modèle est affiché : personne ne voit qui l'a aimé. Ils sont supprimés avec votre compte.",
       favorites:
@@ -157,7 +157,7 @@ export const fr = {
       title: 'Qui voit vos données',
       room: "Les participants d'une salle voient le modèle utilisé, les pseudos et les placements de la partie.",
       results:
-        "Le lien des résultats d'une partie terminée peut être ouvert par toute personne qui le possède, sans compte.",
+        "Le lien des résultats d'une partie terminée peut être ouvert par toute personne qui le possède, sans compte : il montre les placements de chaque joueur pendant les manches et à la fin, et des statistiques (temps de décision, redépôts, changements d'avis).",
       publicTemplates:
         "Un modèle que vous rendez public peut être consulté par tout le monde, même sans compte : son nom, ses étiquettes, ses tiers, ses éléments (textes et images), votre pseudo et son nombre de j'aime. Toute personne connectée peut aussi créer une salle avec : les parties jouées en gardent une copie (nom, tiers, éléments), visible dans l'historique de leurs joueurs et sur leur lien de résultats, même si le modèle redevient privé ou est supprimé. Il peut aussi apparaître dans les moteurs de recherche et dans les aperçus de lien ; s'il redevient privé ou est supprimé, il peut y rester quelque temps, le temps que ces services mettent leur copie à jour. Si vous autorisez les copies, chaque copie affiche le nom de votre modèle et votre pseudo, même si votre modèle redevient privé ; une fois supprimé puis effacé, seul son nom reste. Si la modération masque ou supprime votre modèle, les copies n'affichent plus ni son nom ni votre pseudo, même après son effacement.",
       moderation:
@@ -1085,6 +1085,7 @@ export const fr = {
       median: 'Médian',
       overall: 'Global',
       players: 'Par joueur',
+      stats: 'Statistiques',
     },
     emptyTier: 'Aucun élément',
     itemImage: "Image de l'élément {{number}}",
@@ -1110,6 +1111,63 @@ export const fr = {
       count_one: '{{count}} vote',
       count_other: '{{count}} votes',
       absent: 'Absents',
+    },
+    stats: {
+      meanRanking: {
+        title: 'Classement moyen',
+      },
+      spread: {
+        title: 'Consensus et division',
+        consensual: 'Le plus consensuel',
+        divisive: 'Le plus clivant',
+        needsVotes: 'Il faut au moins deux votes sur un même élément.',
+        tierVotes_one: '{{count}} vote en {{tier}}',
+        tierVotes_other: '{{count}} votes en {{tier}}',
+        votes: 'Votes : {{parts, list}}',
+      },
+      agreement: {
+        title: 'Accord entre joueurs',
+        mainstream: 'Dans la norme',
+        rebel: 'Rebelle',
+        closest: 'Goûts les plus proches',
+        opposite: 'Goûts les plus opposés',
+        between: 'Accord',
+        pair: '{{first}} et {{second}}',
+        percent: '{{ratio, number(style: percent)}}',
+        needsPlayers: "L'accord entre joueurs se calcule à partir de deux joueurs.",
+      },
+      hotTakes: {
+        title: 'Avis tranchés',
+        line: 'en <mine>{{mine}}</mine>, les autres en <others>{{others}}</others>',
+        none: "Personne ne s'écarte des autres d'un tier entier.",
+      },
+      speed: {
+        title: 'Rapidité',
+        hint: 'Temps avant le premier dépôt, en médiane',
+        fastest: 'Le plus rapide',
+        slowest: 'Le plus lent',
+        slowestItem: 'Le plus long à trancher',
+        seconds: '{{seconds, number(style: unit; unit: second; maximumFractionDigits: 1)}}',
+      },
+      hesitation: {
+        title: 'Hésitations',
+        hint: 'Tuiles redéposées pendant leur manche',
+        player: 'Le plus hésitant',
+        item: 'A fait le plus hésiter',
+        moves_one: '{{count}} redépôt',
+        moves_other: '{{count}} redépôts',
+        none: "Personne n'a redéposé une tuile pendant les manches.",
+      },
+      changes: {
+        title: "Changements d'avis",
+        hint: 'Fin des manches comparée aux retouches finales',
+        none: "Personne n'a changé d'avis aux retouches finales.",
+        count_one: '{{count}} changement',
+        count_other: '{{count}} changements',
+        up: 'monté de <from>{{from}}</from> à <to>{{to}}</to>',
+        down: 'descendu de <from>{{from}}</from> à <to>{{to}}</to>',
+        reordered: 'réordonné dans <to>{{to}}</to>',
+      },
     },
   },
   rooms: {

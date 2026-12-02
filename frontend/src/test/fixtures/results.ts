@@ -5,6 +5,8 @@ const A: string = '8e2f3a4b-0000-4000-8000-000000000002';
 const PAPRIKA: string = '7c1d2e3f-0000-4000-8000-000000000001';
 const CHORIZO: string = '7c1d2e3f-0000-4000-8000-000000000002';
 const CURRY: string = '7c1d2e3f-0000-4000-8000-000000000003';
+const ALICE: string = '4a0b1c2d-0000-4000-8000-000000000001';
+const LOU: string = '4a0b1c2d-0000-4000-8000-000000000002';
 
 export const RESULTS_TOKEN: string = 'k9Xq2LmZ7rT4vB1nW8sY3a';
 
@@ -55,7 +57,7 @@ export const closedGameResults: GameResults = {
   ],
   players: [
     {
-      id: '4a0b1c2d-0000-4000-8000-000000000001',
+      id: ALICE,
       display_name: 'Alice',
       tiers: [
         { tier_id: S, item_ids: [PAPRIKA] },
@@ -64,7 +66,7 @@ export const closedGameResults: GameResults = {
       unplaced_item_ids: [CURRY],
     },
     {
-      id: '4a0b1c2d-0000-4000-8000-000000000002',
+      id: LOU,
       display_name: 'Lou',
       tiers: [
         { tier_id: S, item_ids: [] },
@@ -79,20 +81,22 @@ export const closedGameResults: GameResults = {
       { tier_id: A, item_ids: [PAPRIKA, CHORIZO] },
     ],
     mean_unranked_item_ids: [CURRY],
-    most_consensual_item_id: null,
-    most_divisive_item_id: null,
+    most_consensual_item_id: PAPRIKA,
+    most_divisive_item_id: PAPRIKA,
     mainstream_player_id: null,
     rebel_player_id: null,
-    closest_pair: null,
+    closest_pair: { player_ids: [ALICE, LOU], agreement_percent: 75 },
     most_opposite_pair: null,
-    hot_takes: [],
-    changes_of_mind: [],
-    fastest_player: null,
-    slowest_player: null,
-    slowest_item: null,
-    move_counts_recorded: false,
-    most_hesitant_player: null,
-    most_hesitated_item: null,
+    hot_takes: [{ player_id: ALICE, item_id: PAPRIKA, player_tier_id: S, others_tier_id: A }],
+    changes_of_mind: [
+      { player_id: ALICE, item_id: CHORIZO, round_tier_id: S, final_tier_id: A, kind: 'down' },
+    ],
+    fastest_player: { player_id: ALICE, median_seconds: 3.5 },
+    slowest_player: { player_id: LOU, median_seconds: 8 },
+    slowest_item: { item_id: CHORIZO, median_seconds: 12 },
+    move_counts_recorded: true,
+    most_hesitant_player: { player_id: LOU, move_count: 2 },
+    most_hesitated_item: { item_id: PAPRIKA, move_count: 2 },
   },
 };
 

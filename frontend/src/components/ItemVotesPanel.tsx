@@ -4,7 +4,8 @@ import { type UseTranslationResponse, useTranslation } from 'react-i18next';
 
 import type { ItemDistribution } from '../api/results';
 import type { GameTier } from '../api/rooms';
-import { ITEM_CHIP_CLASS, tierColorStyle } from './boardStyles';
+import { ITEM_CHIP_CLASS } from './boardStyles';
+import { TierBadge } from './gameBoardParts';
 import { GameItemView } from './GameItemView';
 import { ReportButton } from './ReportButton';
 import type { ResultItem } from './resultsViews';
@@ -66,15 +67,7 @@ export function ItemVotesPanel({
         {tiers.map((tier: GameTier, index: number) => (
           <VoteLine
             key={tier.id}
-            label={
-              <span
-                title={tier.name}
-                style={tierColorStyle(tier.color)}
-                className="inline-block max-w-24 min-w-8 truncate rounded-md px-1.5 text-center font-heading font-black"
-              >
-                {tier.name}
-              </span>
-            }
+            label={<TierBadge tier={tier} />}
             count={distribution.votes_per_tier[index] ?? 0}
             playerCount={playerCount}
             names={namesOf(distribution.player_indexes_per_tier?.[index])}

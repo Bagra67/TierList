@@ -307,7 +307,112 @@ describe('ResultsPage', () => {
     const panel: HTMLElement = screen.getByRole('tabpanel');
     expect(panel).toHaveAttribute('aria-labelledby', overall.id);
     fireEvent.keyDown(overall, { key: 'End' });
-    expect(screen.getByRole('tab', { name: 'Par joueur' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Statistiques' })).toHaveFocus();
+  });
+
+  it('shows the statistics of the game in their own tab', async () => {
+    stubResults();
+    renderResultsPage();
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Statistiques' }));
+
+    const panel: HTMLElement = screen.getByRole('tabpanel');
+    expect(within(panel).getByRole('heading', { name: 'Classement moyen' })).toBeInTheDocument();
+    expect(rowItems('A')).toEqual(['Paprika', 'Chorizo']);
+    const spread: HTMLElement = screen.getByRole('region', { name: 'Consensus et division' });
+    expect(within(spread).getByText('Le plus consensuel')).toBeInTheDocument();
+    expect(within(spread).getAllByText('Votes : 1 vote en S et 1 vote en A')).toHaveLength(2);
+    const agreement: HTMLElement = screen.getByRole('region', { name: 'Accord entre joueurs' });
+    expect(agreement).toHaveTextContent('Alice et Lou');
+    expect(agreement).toHaveTextContent(/75\s%/);
+    expect(screen.getByRole('region', { name: 'Avis tranchés' })).toHaveTextContent(
+      /Alice.*en S, les autres en A/,
+    );
+    const speed: HTMLElement = screen.getByRole('region', { name: 'Rapidité' });
+    expect(speed).toHaveTextContent(/Le plus rapide\s*Alice\s*3,5\ss/);
+    expect(speed).toHaveTextContent(/Le plus long à trancher.*12\ss/);
+    const hesitations: HTMLElement = screen.getByRole('region', { name: 'Hésitations' });
+    expect(hesitations).toHaveTextContent(/Le plus hésitant\s*Lou\s*2 redépôts/);
+    const changes: HTMLElement = screen.getByRole('region', { name: "Changements d'avis" });
+    expect(changes).toHaveTextContent(/Alice\s*1 changement/);
+    expect(changes).toHaveTextContent('descendu de S à A');
+    expect(changes).toHaveTextContent(/Lou\s*0 changement/);
+  });
+
+  it('shows the votes of an item clicked in the statistics', async () => {
+    stubResults();
+    renderResultsPage();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Statistiques' }));
+
+    const speed: HTMLElement = screen.getByRole('region', { name: 'Rapidité' });
+    fireEvent.click(within(speed).getByRole('button', { name: 'Voir les votes : Chorizo' }));
+
+    expect(screen.getByRole('region', { name: 'Votes : Chorizo' })).toBeInTheDocument();
+  });
+
+  it('explains the statistics that a game played alone cannot have', async () => {
+    const alone: GameResults = {
+      ...closedGameResults,
+      players: closedGameResults.players.slice(0, 1),
+      statistics: {
+        ...closedGameResults.statistics,
+        most_consensual_item_id: null,
+        most_divisive_item_id: null,
+        closest_pair: null,
+        hot_takes: [],
+        changes_of_mind: [],
+        fastest_player: null,
+        slowest_player: null,
+        most_hesitant_player: null,
+        most_hesitated_item: null,
+      },
+    };
+    stubBackend({ [resultsRoute]: () => Response.json(alone) });
+    renderResultsPage();
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Statistiques' }));
+
+    expect(
+      screen.getByText('Il faut au moins deux votes sur un même élément.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("L'accord entre joueurs se calcule à partir de deux joueurs."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Avis tranchés' })).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Personne n'a redéposé une tuile pendant les manches."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Personne n'a changé d'avis aux retouches finales."),
+    ).toBeInTheDocument();
+  });
+
+  it('hides the hesitations of a game played before they were recorded', async () => {
+    const older: GameResults = {
+      ...closedGameResults,
+      statistics: {
+        ...closedGameResults.statistics,
+        move_counts_recorded: false,
+        most_hesitant_player: null,
+        most_hesitated_item: null,
+      },
+    };
+    stubBackend({ [resultsRoute]: () => Response.json(older) });
+    renderResultsPage();
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Statistiques' }));
+
+    expect(screen.getByRole('region', { name: 'Rapidité' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Hésitations' })).not.toBeInTheDocument();
+  });
+
+  it('offers no reveal replay on the statistics', async () => {
+    stubResults();
+    renderResultsPage();
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Statistiques' }));
+
+    expect(screen.queryByRole('button', { name: 'Rejouer la révélation' })).not.toBeInTheDocument();
   });
 
   it('leaves out of the tab order a panel whose items are buttons', async () => {

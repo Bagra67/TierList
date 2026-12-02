@@ -14,6 +14,7 @@ import { ResultsPlayerView } from '../components/ResultsPlayerView';
 import { ResultsRoomActions } from '../components/ResultsRoomActions';
 import { ResultsTabs } from '../components/ResultsTabs';
 import { ResultsTierList } from '../components/ResultsTierList';
+import { ResultsStatistics } from '../components/statistics/ResultsStatistics';
 import {
   type ItemSelection,
   type ResultItem,
@@ -82,7 +83,8 @@ function GameResults({ token }: { token: string }) {
     known.items.length > 0 &&
     !(view === 'players' && state.results.players.length === 0);
 
-  const revealable: boolean = view !== 'overall' && state.results !== undefined;
+  const revealable: boolean =
+    (view === 'median' || view === 'players') && state.results !== undefined;
 
   function replayReveal() {
     setRevealedViews((revealed: ReadonlySet<ResultsView>) => {
@@ -220,6 +222,9 @@ function ResultsViewContent({
         onRevealStarted={onRevealStarted}
       />
     );
+  }
+  if (view === 'stats') {
+    return <ResultsStatistics results={results} items={items} selection={selection} />;
   }
   if (view === 'overall') {
     return (

@@ -109,7 +109,8 @@ export const en: Translation = {
         'Guests: the display name chosen to join a room, and a cookie that recognises you in that room.',
       content:
         'Content: your templates, the texts of their tiles and the images you upload. Images are re-encoded without their metadata (EXIF data, GPS position). The fingerprint of each uploaded file is kept, to refuse an image deleted by the moderation if it is uploaded again.',
-      games: 'Games: the rooms you join, your placements and the results of the games.',
+      games:
+        'Games: the rooms you join, your placements (with the time and number of your drops during a round) and the results of the games.',
       likes:
         'Likes: the public templates you like. Only the number of likes of a template is shown: nobody sees who liked it. They are deleted with your account.',
       favorites:
@@ -155,7 +156,7 @@ export const en: Translation = {
       title: 'Who sees your data',
       room: 'The participants of a room see the template used, the display names and the placements of the game.',
       results:
-        'The results link of a finished game can be opened by anyone who has it, without an account.',
+        'The results link of a finished game can be opened by anyone who has it, without an account: it shows the placements of each player during the rounds and at the end, and statistics (decision times, re-drops, changes of mind).',
       publicTemplates:
         'A template you make public can be seen by anyone, even without an account: its name, tags, tiers, items (texts and images), your display name and its number of likes. Anyone signed in can also create a room with it: the games played keep a copy of it (name, tiers, items), shown in the history of their players and on their results link, even if the template becomes private again or is deleted. It can also appear in search engines and in link previews; if it becomes private again or is deleted, it can stay there for a while, until these services update their copy. If you allow copies, each copy shows the name of your template and your display name, even if your template becomes private again; once it is deleted and erased, only its name stays. If moderation hides or deletes your template, the copies show neither its name nor your display name, even after it is erased.',
       moderation:
@@ -1070,6 +1071,7 @@ export const en: Translation = {
       median: 'Median',
       overall: 'Overall',
       players: 'Per player',
+      stats: 'Statistics',
     },
     emptyTier: 'No item',
     itemImage: 'Image of item {{number}}',
@@ -1095,6 +1097,63 @@ export const en: Translation = {
       count_one: '{{count}} vote',
       count_other: '{{count}} votes',
       absent: 'Absent',
+    },
+    stats: {
+      meanRanking: {
+        title: 'Mean ranking',
+      },
+      spread: {
+        title: 'Consensus and division',
+        consensual: 'Most consensual',
+        divisive: 'Most divisive',
+        needsVotes: 'At least two votes on the same item are needed.',
+        tierVotes_one: '{{count}} vote in {{tier}}',
+        tierVotes_other: '{{count}} votes in {{tier}}',
+        votes: 'Votes: {{parts, list}}',
+      },
+      agreement: {
+        title: 'Agreement between players',
+        mainstream: 'Mainstream',
+        rebel: 'Rebel',
+        closest: 'Closest tastes',
+        opposite: 'Most opposite tastes',
+        between: 'Agreement',
+        pair: '{{first}} and {{second}}',
+        percent: '{{ratio, number(style: percent)}}',
+        needsPlayers: 'The agreement between players needs at least two players.',
+      },
+      hotTakes: {
+        title: 'Hot takes',
+        line: 'in <mine>{{mine}}</mine>, the others in <others>{{others}}</others>',
+        none: 'Nobody is a whole tier away from the others.',
+      },
+      speed: {
+        title: 'Speed',
+        hint: 'Median time before the first drop',
+        fastest: 'Fastest',
+        slowest: 'Slowest',
+        slowestItem: 'Longest to decide',
+        seconds: '{{seconds, number(style: unit; unit: second; maximumFractionDigits: 1)}}',
+      },
+      hesitation: {
+        title: 'Hesitations',
+        hint: 'Tiles moved again during their round',
+        player: 'Most hesitant',
+        item: 'Most hesitated over',
+        moves_one: '{{count}} re-drop',
+        moves_other: '{{count}} re-drops',
+        none: 'Nobody moved a tile again during the rounds.',
+      },
+      changes: {
+        title: 'Changes of mind',
+        hint: 'End of the rounds compared with the final touches',
+        none: 'Nobody changed their mind in the final touches.',
+        count_one: '{{count}} change',
+        count_other: '{{count}} changes',
+        up: 'moved up from <from>{{from}}</from> to <to>{{to}}</to>',
+        down: 'moved down from <from>{{from}}</from> to <to>{{to}}</to>',
+        reordered: 'reordered in <to>{{to}}</to>',
+      },
     },
   },
   rooms: {

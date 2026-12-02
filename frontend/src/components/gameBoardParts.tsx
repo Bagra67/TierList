@@ -47,6 +47,23 @@ export function TierLabel({ tier, id, className }: TierLabelProps) {
   );
 }
 
+interface TierBadgeProps {
+  tier: GameTier;
+  children?: ReactNode;
+}
+
+export function TierBadge({ tier, children }: TierBadgeProps) {
+  return (
+    <span
+      title={tier.name}
+      style={tierColorStyle(tier.color)}
+      className="inline-block max-w-24 min-w-8 truncate rounded-md px-1.5 text-center align-middle font-heading font-black"
+    >
+      {children ?? tier.name}
+    </span>
+  );
+}
+
 interface EndSlotProps {
   id: string;
   data: DropData;
