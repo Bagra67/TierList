@@ -203,6 +203,17 @@ In the MineStrator panel, MyBox → **Créer un serveur**, location **Toulouse**
 4. Once the pod runs, the tunnel shows **Healthy**; its **Origin IP** (Overview → Replicas) is the address it reaches the pods from: `TRUSTED_PROXY_IPS`.
 5. **Add route → Published application**: hostname → `http://<TierList pod IP>:<SERVER_PORT>` (main port shown in the panel, Accès). The DNS record is created automatically, WebSocket included.
 6. **One level of subdomain only**: the free certificate covers `*.ladwein.dev`, not `*.*.ladwein.dev` (that needs Advanced Certificate Manager). Hence `tierlist-staging.ladwein.dev`, not `staging.tierlist.ladwein.dev`.
+7. **Rate limiting** (#542): the app does not count requests per client, Cloudflare does, before the tunnel. **Security → Security rules**, filter **Rate limiting rules**: one rule for the whole zone (production and staging), the only one the Free plan allows (1/1). It limits sign-in, registration and the email links, and the room code routes, which tell whether a code exists:
+
+   ```text
+   http.request.uri.path in {"/api/auth/login" "/api/auth/register" "/api/auth/password/forgot" "/api/auth/password/reset" "/api/auth/email/verification" "/api/auth/email/verify"} or (starts_with(http.request.uri.path, "/api/rooms/") and not http.request.uri.path contains "/game")
+   ```
+
+   - Counted per **IP**, **20 requests per 10 seconds**, then **Block** for 10 seconds with the default `429`. The Free plan offers no other period, duration or response.
+   - The Free plan cannot match the HTTP method: the listed auth routes only exist as `POST`. `contains` is an operator there, not a function.
+   - `/game` is left out: players place their tiles with `PUT /api/rooms/{code}/game/placements/…`, one request per move. The 20 requests leave room for several guests behind one IP (one Wi-Fi) joining at once.
+   - The frontend shows a `429` without the API error format as "too many attempts, try again in a few seconds" ([i18n guide](i18n.md)).
+   - When a route is added under `/api/auth/` or `/api/rooms/`, check whether the rule must change.
 
 ### 5.4 Scaleway (#163)
 

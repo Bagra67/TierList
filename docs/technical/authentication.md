@@ -53,7 +53,6 @@ The API returns an error **code** (see [the error format](../../backend/README.m
 
 ### Not available yet
 
-- Limiting repeated sign-in attempts (rate limiting): planned at the host level, before the first deployment (see the TODO).
 - Other identity providers than Google.
 
 ## 2. Technical design
@@ -263,6 +262,7 @@ Without these two variables, the "Continuer avec Google" link leads back to `/lo
 - **JWT algorithm pinned** to HS256 on decoding: a token signed with another algorithm, or unsigned (`alg: none`), is rejected.
 - **Logs** contain the user id, never the password, the tokens or the email. A replayed refresh token is logged as a warning.
 - Registration does reveal that an email is taken (`409`): the usual trade-off of a registration form.
+- **Repeated attempts** on sign-in, registration and the email links are limited by Cloudflare, per IP, before the app ([deployment guide §5.3](deployment.md#53-domain-and-cloudflare)).
 
 ### Known limitations
 
