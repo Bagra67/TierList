@@ -5,6 +5,32 @@ English | [Français](CHANGELOG.fr.md)
 All notable changes to this project are documented in this file.
 Versions follow [Semantic Versioning](https://semver.org/): see [docs/technical/releasing.md](docs/technical/releasing.md).
 
+## [1.5.0] - 2026-12-02
+
+### Features
+
+- backend: count round re-drops (#555)
+- backend: game statistics in the results (#556)
+- backend: round placements in the account data export (#558)
+- backend: changes of mind, timings and re-drops in the seed data (#559)
+- frontend: statistics tab on the results page (#560)
+
+### Bug fixes
+
+- frontend: explain a rate limit answered by the host (#548)
+
+### Documentation
+
+- describe the cloudflare rate limiting rule (#549)
+- describe the postgresql hardening (#551)
+- game statistics (#561)
+
+### Chores
+
+- run postgresql 17 locally and on ci, like production (#552)
+- deps: bump the backend-minor-patch group in /backend with 2 updates (#553)
+- deps: bump the frontend-minor-patch group in /frontend with 18 updates (#554)
+
 ## [1.4.0] - 2026-12-02
 
 ### Features
