@@ -7,6 +7,7 @@ import { useCurrentUser } from '../api/auth';
 import { DELETE_ACCOUNT_STEP } from '../constants/auth';
 import { CONFIRM_PARAM } from '../constants/routes';
 import { DeleteAccountDialog } from './DeleteAccountDialog';
+import { ExportAccountDataButton } from './ExportAccountDataButton';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { LegalLinks } from './LegalLinks';
 import { ThemeSwitcher } from './ThemeSwitcher';
@@ -74,6 +75,7 @@ export function SettingsPanel() {
         {user && (
           <section className="mt-6 flex flex-col items-start gap-3">
             <h3 className="font-medium">{t('settings.account')}</h3>
+            <ExportAccountDataButton />
             <DeleteAccountDialog user={user} openOnMount={deletionResumed} />
           </section>
         )}

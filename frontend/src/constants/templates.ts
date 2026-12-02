@@ -2,7 +2,6 @@ export const TEMPLATE_NAME_MAX_LENGTH: number = 100;
 export const TIER_NAME_MAX_LENGTH: number = 50;
 export const TILE_TEXT_MAX_LENGTH: number = 200;
 export const TAG_MAX_LENGTH: number = 30;
-export const TEMPLATE_MAX_TAGS: number = 5;
 
 export const TIER_COLOR_PRESETS: readonly string[] = [
   '#FF3B6B',
@@ -28,6 +27,12 @@ export function isTemplateId(value: string): boolean {
 
 export const TEMPLATE_LIST_QUERY_KEY: readonly ['templates', 'list'] = ['templates', 'list'];
 
+export const OFFICIAL_TEMPLATES_QUERY_KEY: readonly ['templates', 'official'] = [
+  'templates',
+  'official',
+];
+export const OFFICIAL_TEMPLATE_LOCK_RENEW_MS: number = 30_000;
+
 export const REMOVED_TEMPLATES_QUERY_KEY: readonly ['templates', 'removed'] = [
   'templates',
   'removed',
@@ -41,10 +46,18 @@ export function templateQueryKey(templateId: string): TemplateQueryKey {
 
 export const MARKETPLACE_LIST_QUERY_KEY: readonly ['marketplace', 'list'] = ['marketplace', 'list'];
 export const MARKETPLACE_TAGS_QUERY_KEY: readonly ['marketplace', 'tags'] = ['marketplace', 'tags'];
-export const CARD_LIKE_STATES_STALE_MS: number = 60_000;
+export const CARD_STATES_STALE_MS: number = 60_000;
 export const MARKETPLACE_LIKE_STATES_QUERY_KEY: readonly ['marketplace', 'likes'] = [
   'marketplace',
   'likes',
+];
+export const MARKETPLACE_FAVORITE_STATES_QUERY_KEY: readonly ['marketplace', 'favorite-states'] = [
+  'marketplace',
+  'favorite-states',
+];
+export const FAVORITE_TEMPLATES_QUERY_KEY: readonly ['marketplace', 'favorites'] = [
+  'marketplace',
+  'favorites',
 ];
 
 export function publicTemplateQueryKey(templateId: string): readonly string[] {

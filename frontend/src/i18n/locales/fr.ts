@@ -70,6 +70,7 @@ export const fr = {
     home: 'Accueil',
     templates: 'Mes modèles',
     marketplace: 'Modèles publics',
+    favorites: 'Mes favoris',
     history: 'Historique',
     moderation: 'Modération',
     openReports_one: '{{count}} contenu signalé',
@@ -110,11 +111,13 @@ export const fr = {
         'Parties : les salles que vous rejoignez, vos placements et les résultats des parties.',
       likes:
         "J'aime : les modèles publics que vous aimez. Seul le nombre de j'aime d'un modèle est affiché : personne ne voit qui l'a aimé. Ils sont supprimés avec votre compte.",
+      favorites:
+        'Favoris : les modèles publics que vous gardez pour les retrouver. Vous seul les voyez. Ils sont supprimés avec votre compte.',
       reports:
         "Signalements : dans l'application, le compte de la personne qui signale ou, sans compte, l'empreinte de son cookie de signalement, le contenu visé, le motif et les précisions. Par e-mail, son adresse et ce que contient son message.",
       bans: "Bannissements : quand un super admin bannit un compte, la date de fin s'il y en a une, le motif et le super admin qui l'a décidé.",
       moderation:
-        "Journal de modération : pour chaque décision de modération, le super admin qui l'a prise, le contenu ou le compte visé (avec son nom au moment de la décision), le motif et la date.",
+        "Journal de modération : pour chaque décision de modération, et chaque action sur les modèles officiels du site, le super admin qui l'a prise, le contenu ou le compte visé (avec son nom au moment de la décision), le motif s'il y en a un et la date.",
       technical:
         "Données techniques : les cookies et le stockage local décrits plus bas, des journaux techniques (identifiants internes, jamais vos mots de passe) et, quand une erreur survient, un rapport d'erreur (la page, le navigateur, la version de TierList et le détail technique de l'erreur, sans votre adresse IP, vos cookies ni ce que vous avez saisi).",
     },
@@ -155,11 +158,11 @@ export const fr = {
       results:
         "Le lien des résultats d'une partie terminée peut être ouvert par toute personne qui le possède, sans compte.",
       publicTemplates:
-        "Un modèle que vous rendez public peut être consulté par tout le monde, même sans compte : son nom, ses étiquettes, ses tiers, ses éléments (textes et images), votre pseudo et son nombre de j'aime. Toute personne connectée peut aussi créer une salle avec : les parties jouées en gardent une copie (nom, tiers, éléments), visible dans l'historique de leurs joueurs et sur leur lien de résultats, même si le modèle redevient privé ou est supprimé. Il peut aussi apparaître dans les moteurs de recherche et dans les aperçus de lien ; s'il redevient privé ou est supprimé, il peut y rester quelque temps, le temps que ces services mettent leur copie à jour.",
+        "Un modèle que vous rendez public peut être consulté par tout le monde, même sans compte : son nom, ses étiquettes, ses tiers, ses éléments (textes et images), votre pseudo et son nombre de j'aime. Toute personne connectée peut aussi créer une salle avec : les parties jouées en gardent une copie (nom, tiers, éléments), visible dans l'historique de leurs joueurs et sur leur lien de résultats, même si le modèle redevient privé ou est supprimé. Il peut aussi apparaître dans les moteurs de recherche et dans les aperçus de lien ; s'il redevient privé ou est supprimé, il peut y rester quelque temps, le temps que ces services mettent leur copie à jour. Si vous autorisez les copies, chaque copie affiche le nom de votre modèle et votre pseudo, même si votre modèle redevient privé ; une fois supprimé puis effacé, seul son nom reste. Si la modération masque ou supprime votre modèle, les copies n'affichent plus ni son nom ni votre pseudo, même après son effacement.",
       moderation:
-        "Seuls les super admins (les fondateurs de TierList) voient le journal de modération et, pour les modérer, les images envoyées avec le nom de leur auteur, ainsi que les comptes : le pseudo, l'adresse e-mail, la date de création, si l'adresse est confirmée et les modèles, même privés, avec leurs tuiles. Ils voient aussi les modèles supprimés jusqu'à leur effacement, et peuvent en restaurer un ou l'effacer plus tôt. Le propriétaire d'un modèle ou d'une image que la modération a masqué ou supprimé voit la décision et son motif, dans ses modèles, et une personne bannie voit le motif de son bannissement quand elle tente de se connecter. Seuls les super admins voient les signalements : la personne signalée ne sait jamais qui l'a signalée. Après un signalement, un super admin peut masquer une partie et son lien de résultats, masquer ou supprimer un modèle public, ou remplacer un pseudo par un code neutre.",
+        "Seuls les super admins (les fondateurs de TierList) voient le journal de modération et, pour les modérer, les images envoyées avec le nom de leur auteur, ainsi que les comptes : le pseudo, l'adresse e-mail, la date de création, si l'adresse est confirmée et les modèles, même privés, avec leurs tuiles. Ils voient aussi les modèles supprimés jusqu'à leur effacement, et peuvent en restaurer un ou l'effacer plus tôt. Le propriétaire d'un modèle ou d'une image que la modération a masqué ou supprimé voit la décision et son motif, dans ses modèles ; dans une copie, une image venant d'un autre compte indique seulement si elle a été masquée ou supprimée, jamais le motif. Une personne bannie voit le motif de son bannissement quand elle tente de se connecter. Seuls les super admins voient les signalements : la personne signalée ne sait jamais qui l'a signalée. Après un signalement, un super admin peut masquer une partie et son lien de résultats, masquer ou supprimer un modèle public, ou remplacer un pseudo par un code neutre.",
       deletedAccount:
-        "Après la suppression de votre compte, les parties terminées gardent votre pseudo et une copie du modèle joué, pour que les résultats des autres joueurs restent complets. Le journal de modération garde aussi votre nom tel qu'il était au moment d'une décision, jusqu'à la fin de sa durée de conservation. Vous pouvez demander l'effacement de votre pseudo par e-mail.",
+        "Après la suppression de votre compte, les parties terminées gardent votre pseudo et une copie du modèle joué, pour que les résultats des autres joueurs restent complets. Le journal de modération garde aussi votre nom tel qu'il était au moment d'une décision, jusqu'à la fin de sa durée de conservation. Les copies que d'autres utilisateurs ont faites de vos modèles gardent leur contenu (textes et images) et le nom du modèle d'origine, sans votre pseudo, sauf si la modération a retiré ce modèle. Vous pouvez demander l'effacement de votre pseudo par e-mail.",
     },
     processors: {
       title: 'Prestataires',
@@ -198,6 +201,8 @@ export const fr = {
       title: 'Vos droits',
       body: 'Vous pouvez accéder à vos données, les rectifier, les effacer, limiter leur traitement, vous opposer à ce traitement et demander leur portabilité.',
       delete: 'Vous pouvez supprimer votre compte à tout moment depuis le panneau de paramètres.',
+      export:
+        "Vous pouvez télécharger une copie de vos données au format JSON depuis le panneau de paramètres : compte, modèles, salles, parties, images, j'aime, favoris, signalements envoyés et bannissements.",
       request:
         'Pour toute autre demande, écrivez à {{email}} : une réponse vous sera apportée sous un mois.',
       cnil: 'Vous pouvez aussi adresser une réclamation à la CNIL :',
@@ -244,7 +249,7 @@ export const fr = {
     content: {
       title: 'Vos contenus',
       rights:
-        'Vous gardez vos droits sur les modèles, les textes et les images que vous créez ou envoyez. Vous autorisez TierList à les héberger et à les afficher aux participants de vos salles et aux personnes qui ont le lien des résultats, le temps nécessaire au service.',
+        "Vous gardez vos droits sur les modèles, les textes et les images que vous créez ou envoyez. Vous autorisez TierList à les héberger et à les afficher aux participants de vos salles et aux personnes qui ont le lien des résultats, le temps nécessaire au service. Si vous autorisez les copies d'un modèle public, vous permettez aussi aux autres utilisateurs d'en faire une copie (textes et images) dans leurs propres modèles, de la modifier, de jouer avec, de la publier et d'en autoriser à leur tour la copie ; ces copies restent si vous arrêtez d'autoriser les copies, supprimez le modèle ou supprimez votre compte.",
       forbidden: 'Ne publiez que des contenus que vous avez le droit de partager. Sont interdits :',
       illegal: 'les contenus illicites ;',
       hateful: 'les contenus haineux, violents ou harcelants ;',
@@ -322,6 +327,7 @@ export const fr = {
   },
   moderation: {
     nav: {
+      officialTemplates: 'Modèles officiels',
       label: 'Espace de modération',
       reports: 'Signalements',
       uploads: 'Derniers envois',
@@ -349,6 +355,7 @@ export const fr = {
       },
       at: '{{date, datetime(dateStyle: medium; timeStyle: short)}}',
       targetCell: '{{type}} « {{label}} »',
+      noReason: '—',
       more: 'Voir plus',
     },
     actions: {
@@ -360,6 +367,12 @@ export const fr = {
       lift_ban: 'Lever le bannissement',
       restore: 'Restaurer',
       purge: 'Supprimer définitivement',
+      create: 'Créer',
+      edit: 'Modifier',
+      publish: 'Publier',
+      unpublish: 'Repasser en brouillon',
+      feature: 'Mettre en avant',
+      unfeature: 'Retirer de la sélection',
     },
     targets: {
       template: 'Modèle',
@@ -752,6 +765,13 @@ export const fr = {
       resent:
         'E-mail envoyé. Pensez à vérifier vos courriers indésirables (un envoi par minute au plus).',
     },
+    export: {
+      download: 'Télécharger mes données',
+      downloading: 'Préparation du fichier…',
+      hint: "Un fichier JSON avec toutes les données de votre compte : modèles, salles, parties, images, j'aime, favoris et signalements.",
+      downloaded: 'Données téléchargées.',
+      filename: 'tierlist-donnees-{{date}}.json',
+    },
     delete: {
       open: 'Supprimer mon compte',
       title: 'Supprimer mon compte',
@@ -764,6 +784,14 @@ export const fr = {
     },
   },
   templates: {
+    copiedFrom: 'Copié depuis « {{name}} »',
+    copiedFromRemoved: 'Copié depuis un modèle retiré par la modération',
+    forks: {
+      label: 'Autoriser les copies de ce modèle',
+      allowed:
+        "D'autres joueurs peuvent le copier dans leurs modèles tant qu'il est public. Chaque copie vous cite.",
+      notAllowed: 'Personne ne peut le copier. Les copies déjà faites restent.',
+    },
     title: 'Mes modèles',
     more: 'Voir plus',
     hidden: {
@@ -893,7 +921,57 @@ export const fr = {
       },
     },
   },
+  officialTemplates: {
+    title: 'Modèles officiels',
+    intro:
+      "Les modèles du site, signés « TierList ». Tous les super admins peuvent les modifier, un à la fois. Un brouillon n'est visible que dans cet espace.",
+    empty: 'Aucun modèle officiel pour l’instant.',
+    tileCount_one: '{{count}} élément',
+    tileCount_other: '{{count}} éléments',
+    updatedAt: 'modifié le {{date, datetime(dateStyle: medium)}}',
+    editing: '{{editor}} modifie ce modèle',
+    featuredBadge: 'Sélection TierList',
+    state: {
+      draft: 'Brouillon',
+      published: 'Publié',
+    },
+    create: {
+      open: 'Nouveau modèle officiel',
+      title: 'Nouveau modèle officiel',
+    },
+    editor: {
+      back: 'Modèles officiels',
+      lockedBy: '{{editor}} modifie ce modèle en ce moment.',
+      lockedByAnother: 'Un autre super admin modifie ce modèle en ce moment.',
+      readOnly:
+        "Vous le voyez en lecture seule ; la page se débloque d'elle-même quand l'éditeur se libère.",
+    },
+    status: {
+      title: 'Publication',
+      draftDescription: 'Visible des super admins seulement.',
+      publishedDescription: 'Visible de tous dans les modèles publics.',
+      publish: 'Publier',
+      unpublish: 'Repasser en brouillon',
+      feature: 'Mettre en avant dans la Sélection TierList',
+      featureHelp:
+        "Il passe en tête de l'accueil et dans la rangée Sélection TierList des modèles publics.",
+      featureNeedsPublishing: "Publiez d'abord le modèle.",
+    },
+    delete: {
+      open: 'Supprimer le modèle',
+      title: 'Supprimer « {{name}} » ?',
+      warning:
+        "Il quitte les modèles publics. Il reste dans Modèles supprimés jusqu'à son effacement, et un super admin peut le restaurer.",
+      cancel: 'Annuler',
+      submit: 'Supprimer',
+      submitting: 'Suppression…',
+    },
+  },
   marketplace: {
+    picks: {
+      title: 'Sélection TierList',
+      intro: "Des modèles prêts à jouer, préparés par l'équipe du site.",
+    },
     title: 'Modèles publics',
     intro: 'Trouvez une tier list à jouer entre amis, ou une idée pour créer la vôtre.',
     search: {
@@ -910,6 +988,7 @@ export const fr = {
     },
     card: {
       like: "J'aime « {{name}} » · {{count}}",
+      favorite: 'Favori « {{name}} »',
       byline_one: 'par {{owner}} · {{count}} élément',
       byline_other: 'par {{owner}} · {{count}} éléments',
     },
@@ -939,6 +1018,32 @@ export const fr = {
       count_other: "{{count}} j'aime",
       signIn: 'Se connecter pour aimer',
     },
+    favorite: {
+      button: 'Favori',
+      signIn: 'Se connecter pour ajouter aux favoris',
+    },
+    copy: {
+      button: 'Copier dans mes modèles',
+      submitting: 'Copie en cours…',
+      hint: "Votre copie est privée et indique le modèle d'origine.",
+      signIn: 'Se connecter pour copier',
+    },
+  },
+  lineage: {
+    copiedFrom: 'copié depuis <name>« {{name}} »</name> par {{owner}}',
+    copiedFromWithoutOwner: 'copié depuis <name>« {{name}} »</name>',
+    itselfCopiedFrom: ', lui-même copié depuis <name>« {{name}} »</name> par {{owner}}',
+    itselfCopiedFromWithoutOwner: ', lui-même copié depuis <name>« {{name}} »</name>',
+    copiedFromRemoved: 'copié depuis un modèle retiré par la modération',
+    itselfCopiedFromRemoved: ', lui-même copié depuis un modèle retiré par la modération',
+  },
+  favorites: {
+    title: 'Mes favoris',
+    intro: 'Les modèles publics que vous gardez, le dernier ajouté en premier.',
+    empty:
+      "Aucun favori pour l'instant. Ajoutez des modèles publics à vos favoris pour les retrouver ici.",
+    emptyAction: 'Parcourir les modèles publics',
+    more: 'Voir plus',
   },
   report: {
     open: 'Signaler',
@@ -1238,6 +1343,8 @@ export const fr = {
       reauthentication_required: 'Reconnectez-vous avec Google pour confirmer la suppression',
       invalid_token: 'Ce lien est invalide ou a expiré.',
       email_not_verified: "Confirmez d'abord votre adresse e-mail.",
+      account_export_too_soon:
+        "Vos données viennent d'être téléchargées. Vous pourrez recommencer à {{retry_at, datetime(timeStyle: short)}}.",
       template_not_found: 'Ce modèle est introuvable.',
       template_has_no_tiles: 'Ajoutez au moins une tuile à ce modèle pour jouer avec.',
       template_hidden:
@@ -1275,9 +1382,20 @@ export const fr = {
       last_tier: 'Un modèle garde au moins un tier.',
       tile_not_found: 'Cette tuile est introuvable.',
       tile_limit_reached: 'Un modèle a au plus {{max_tiles}} tuiles.',
+      tag_limit_reached: 'Un modèle a au plus {{max_tags}} étiquettes.',
+      official_template_locked:
+        'Un autre super admin modifie ce modèle, ou votre accès en modification a expiré. Rechargez la page.',
+      template_not_published: 'Publiez le modèle avant de le mettre en avant.',
       tile_empty: "Une tuile a besoin d'un texte ou d'une image.",
       invalid_tag: 'Une étiquette contient au moins une lettre ou un chiffre (alphabet latin).',
       cannot_like_own_template: 'Vous ne pouvez pas aimer votre propre modèle.',
+      cannot_favorite_own_template: 'Vous ne pouvez pas ajouter votre propre modèle à vos favoris.',
+      cannot_copy_own_template: 'Ce modèle est déjà dans vos modèles.',
+      copy_not_allowed: "Le propriétaire de ce modèle n'autorise pas les copies.",
+      template_too_large_to_copy:
+        'Ce modèle est trop grand pour être copié : une copie garde au plus {{max_tiles}} éléments et {{max_tags}} étiquettes.',
+      template_creation_limit_reached:
+        "Vous avez créé {{max_templates}} modèles dans l'heure : réessayez un peu plus tard.",
       invalid_cursor: 'Cette page de la liste n’est plus valide. Rechargez la liste.',
       image_unsupported_format: "Ce fichier n'est pas une image JPEG, PNG ou WebP.",
       image_too_large: "L'image est trop lourde : {{max_bytes, megabytes}} au maximum.",

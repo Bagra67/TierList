@@ -24,6 +24,7 @@ class ErrorCode(StrEnum):
     INVALID_TOKEN = "invalid_token"
     PASSWORD_TOO_SHORT = "password_too_short"
     EMAIL_NOT_VERIFIED = "email_not_verified"
+    ACCOUNT_EXPORT_TOO_SOON = "account_export_too_soon"
 
     TEMPLATE_NOT_FOUND = "template_not_found"
     TEMPLATE_HAS_NO_TILES = "template_has_no_tiles"
@@ -35,7 +36,15 @@ class ErrorCode(StrEnum):
     TILE_LIMIT_REACHED = "tile_limit_reached"
     TILE_EMPTY = "tile_empty"
     INVALID_TAG = "invalid_tag"
+    TAG_LIMIT_REACHED = "tag_limit_reached"
+    OFFICIAL_TEMPLATE_LOCKED = "official_template_locked"
+    TEMPLATE_NOT_PUBLISHED = "template_not_published"
     CANNOT_LIKE_OWN_TEMPLATE = "cannot_like_own_template"
+    CANNOT_FAVORITE_OWN_TEMPLATE = "cannot_favorite_own_template"
+    CANNOT_COPY_OWN_TEMPLATE = "cannot_copy_own_template"
+    COPY_NOT_ALLOWED = "copy_not_allowed"
+    TEMPLATE_TOO_LARGE_TO_COPY = "template_too_large_to_copy"
+    TEMPLATE_CREATION_LIMIT_REACHED = "template_creation_limit_reached"
     INVALID_CURSOR = "invalid_cursor"
 
     ROOM_NOT_FOUND = "room_not_found"

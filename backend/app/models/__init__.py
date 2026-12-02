@@ -14,6 +14,8 @@ from app.models.round import Round
 from app.models.snapshot_tier import SnapshotTier
 from app.models.snapshot_tile import SnapshotTile
 from app.models.template import Template
+from app.models.template_ancestor import TemplateAncestor
+from app.models.template_favorite import TemplateFavorite
 from app.models.template_like import TemplateLike
 from app.models.template_snapshot import TemplateSnapshot
 from app.models.template_tag import TemplateTag
@@ -38,6 +40,8 @@ __all__ = [
     "SnapshotTier",
     "SnapshotTile",
     "Template",
+    "TemplateAncestor",
+    "TemplateFavorite",
     "TemplateLike",
     "TemplateSnapshot",
     "TemplateTag",

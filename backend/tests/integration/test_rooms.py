@@ -22,7 +22,6 @@ from app.core.config import get_settings
 from app.models.participant import Participant
 from app.models.room import Room
 from app.models.template import Template
-from app.models.user import User
 from app.schemas.room_events import ParticipantJoinedEvent, RoomEvent
 from app.services import rooms as room_service_module
 from app.services.rooms import RoomService
@@ -33,6 +32,7 @@ from tests.integration.helpers import (
     create_template,
     mark_game_in_progress,
     register,
+    stored_user,
 )
 
 pytestmark = pytest.mark.integration
@@ -46,10 +46,6 @@ def alice(auth_client: TestClient) -> dict[str, str]:
 @pytest.fixture
 def bob(auth_client: TestClient) -> dict[str, str]:
     return register(auth_client, "bob@example.com")
-
-
-def user_with_email(db_session: Session, email: str) -> User:
-    return db_session.scalars(select(User).where(User.email == email)).one()
 
 
 @pytest.fixture
@@ -205,7 +201,7 @@ def test_creation_gives_up_when_no_code_is_free(
     service: RoomService = RoomService(db_session, get_settings(), RecordingRoomEventPublisher())
 
     with pytest.raises(RuntimeError):
-        service.create(user_with_email(db_session, "alice@example.com"), uuid.UUID(template_id))
+        service.create(stored_user(db_session, "alice@example.com"), uuid.UUID(template_id))
     assert len(db_session.scalars(select(Room)).all()) == 1
 
 
@@ -247,7 +243,7 @@ def test_a_player_sees_the_room_without_being_its_admin(
 ):
     room: Room = stored_room(db_session, alice_room["code"])
     db_session.add(
-        Participant(room_id=room.id, user_id=user_with_email(db_session, "bob@example.com").id)
+        Participant(room_id=room.id, user_id=stored_user(db_session, "bob@example.com").id)
     )
     db_session.flush()
 
@@ -466,7 +462,7 @@ def test_a_player_cannot_change_the_settings(
 ):
     room: Room = stored_room(db_session, alice_room["code"])
     db_session.add(
-        Participant(room_id=room.id, user_id=user_with_email(db_session, "bob@example.com").id)
+        Participant(room_id=room.id, user_id=stored_user(db_session, "bob@example.com").id)
     )
     db_session.flush()
 
@@ -538,7 +534,7 @@ def test_purging_the_template_keeps_the_room_without_template(
 def test_deleting_the_admin_account_deletes_their_rooms(
     db_session: Session, alice_room: JsonObject
 ):
-    db_session.delete(user_with_email(db_session, "alice@example.com"))
+    db_session.delete(stored_user(db_session, "alice@example.com"))
     db_session.flush()
 
     assert db_session.scalars(select(Room)).all() == []

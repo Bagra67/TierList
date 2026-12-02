@@ -1,15 +1,16 @@
 import logging
 import uuid
 from collections import Counter
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.constants.error_codes import ErrorCode
+from app.constants.templates import OFFICIAL_ACCOUNT_ID
 from app.core.config import get_settings
 from app.models.account_ban import AccountBan
 from app.models.enums import (
@@ -31,30 +32,43 @@ from app.models.report import Report
 from app.models.room import Room
 from app.models.room_ban import RoomBan
 from app.models.template import Template
+from app.models.template_ancestor import TemplateAncestor
+from app.models.template_favorite import TemplateFavorite
 from app.models.template_like import TemplateLike
 from app.models.template_snapshot import TemplateSnapshot
+from app.models.tile import Tile
 from app.models.user import User
+from app.repositories.templates import (
+    LineageAncestor,
+    list_lineages,
+    listed_templates_condition,
+)
 from app.seed.accounts import seed_email
+from app.seed.official_templates import create_official_templates
 from app.seed.run import SeedSummary, run_seed
 from app.seed.sizes import SMALL_SIZE
 from app.services.image_storage import quarantine_key
+from app.services.templates import TemplateService
 from tests.integration.conftest import FakeImageStorage
-from tests.integration.helpers import JsonObject, counted_queries
+from tests.integration.helpers import JsonObject, counted_queries, select_accounts
 
 pytestmark = pytest.mark.integration
 
 SEED_PASSWORD = "seed-test-password"
-SMALL_SEED_MAX_QUERIES = 580
+SMALL_SEED_MAX_QUERIES = 780
+COPIES_HIDDEN_BY_MODERATION = SMALL_SIZE.chained_copies - 2
 MODERATION_ACTIONS = (
     SMALL_SIZE.moderation_actions
     + SMALL_SIZE.hidden_images
     + SMALL_SIZE.deleted_images
     + SMALL_SIZE.hidden_templates
+    + COPIES_HIDDEN_BY_MODERATION
     + SMALL_SIZE.templates_deleted_by_moderation
     + SMALL_SIZE.temporarily_banned_accounts
     + SMALL_SIZE.permanently_banned_accounts
     + 2 * SMALL_SIZE.accounts_with_a_lifted_ban
     + 2
+    + 2 * SMALL_SIZE.official_templates
 )
 REPORTED_CONTENTS = (
     SMALL_SIZE.reported_images
@@ -76,6 +90,10 @@ def count(db_session: Session, model: type) -> int:
     return db_session.scalar(select(func.count()).select_from(model)) or 0
 
 
+def count_accounts(db_session: Session) -> int:
+    return db_session.scalar(select(func.count()).select_from(select_accounts().subquery())) or 0
+
+
 def sign_in(client: TestClient, email: str) -> dict[str, str]:
     response: Response = client.post(
         "/auth/login", json={"email": email, "password": SEED_PASSWORD}
@@ -93,7 +111,7 @@ def test_the_seed_creates_every_kind_of_data(db_session: Session, stored_images:
         + SMALL_SIZE.unverified_accounts
         + SMALL_SIZE.google_accounts
     )
-    assert count(db_session, User) == accounts == summary.accounts
+    assert count_accounts(db_session) == accounts == summary.accounts
     assert (
         db_session.scalar(
             select(func.count()).select_from(User).where(User.role == UserRole.SUPER_ADMIN)
@@ -101,10 +119,14 @@ def test_the_seed_creates_every_kind_of_data(db_session: Session, stored_images:
         == SMALL_SIZE.super_admins
     )
     assert db_session.scalar(
-        select(func.count()).select_from(User).where(User.email_verified_at.is_(None))
+        select(func.count())
+        .select_from(select_accounts().subquery())
+        .where(text("email_verified_at IS NULL"))
     ) == (SMALL_SIZE.unverified_accounts)
     assert count(db_session, Template) == summary.templates
-    pizzas: Template = db_session.scalars(select(Template).where(Template.name == "Pizzas")).one()
+    pizzas: Template = db_session.scalars(
+        select(Template).where(Template.name == "Pizzas", ~Template.ancestors.any())
+    ).one()
     assert [tag.label for tag in pizzas.tags] == ["Cuisine", "italie", "soirée entre amis"]
     assert pizzas.search_text == "pizzas cuisine italie soiree entre amis"
     assert (
@@ -179,23 +201,49 @@ def test_the_seed_creates_every_kind_of_data(db_session: Session, stored_images:
             select(Template.id).where(Template.moderation == TemplateModeration.HIDDEN)
         ).all()
     )
-    assert len(hidden_template_ids) == SMALL_SIZE.hidden_templates
+    assert len(hidden_template_ids) == SMALL_SIZE.hidden_templates + COPIES_HIDDEN_BY_MODERATION
     public_templates: list[Template] = list(
         db_session.scalars(
-            select(Template).where(Template.visibility == TemplateVisibility.PUBLIC)
+            select(Template).where(
+                Template.visibility == TemplateVisibility.PUBLIC,
+                Template.owner_id != OFFICIAL_ACCOUNT_ID,
+            )
         ).all()
     )
     assert len(public_templates) == SMALL_SIZE.public_templates
-    likes: list[tuple[uuid.UUID, uuid.UUID]] = [
-        (like_owner_id, user_id)
-        for like_owner_id, user_id in db_session.execute(
-            select(Template.owner_id, TemplateLike.user_id).join(
-                Template, Template.id == TemplateLike.template_id
+    ancestors: list[tuple[int, TemplateVisibility]] = list(
+        db_session.execute(
+            select(TemplateAncestor.depth, Template.visibility).join(
+                Template, Template.id == TemplateAncestor.ancestor_id
             )
         ).all()
+    )
+    assert (1, TemplateVisibility.PRIVATE) in ancestors
+    assert (2, TemplateVisibility.PUBLIC) in ancestors
+    last_copy_id, original_id = db_session.execute(
+        select(TemplateAncestor.template_id, TemplateAncestor.ancestor_id).where(
+            TemplateAncestor.depth == SMALL_SIZE.chained_copies
+        )
+    ).one()
+    lineage: list[LineageAncestor] = list_lineages(db_session, [last_copy_id], datetime.now(UTC))[
+        last_copy_id
     ]
-    assert likes
-    assert all(owner_id != user_id for owner_id, user_id in likes)
+    assert [(ancestor.template_id, ancestor.removed_by_moderation) for ancestor in lineage] == [
+        (None, True),
+        (None, False),
+        (original_id, False),
+    ]
+    for model in (TemplateLike, TemplateFavorite):
+        owner_and_user_ids: list[tuple[uuid.UUID, uuid.UUID]] = [
+            (template_owner_id, user_id)
+            for template_owner_id, user_id in db_session.execute(
+                select(Template.owner_id, model.user_id).join(
+                    Template, Template.id == model.template_id
+                )
+            ).all()
+        ]
+        assert owner_and_user_ids
+        assert all(owner_id != user_id for owner_id, user_id in owner_and_user_ids)
     assert (
         db_session.scalar(
             select(func.count())
@@ -277,6 +325,44 @@ def test_the_seed_creates_reports_from_accounts_and_browsers(
     }
 
 
+def test_the_seed_creates_official_templates_one_draft_and_one_featured(
+    db_session: Session, stored_images: dict[str, bytes]
+):
+    seed(db_session, stored_images)
+
+    official: list[Template] = list(
+        db_session.scalars(
+            select(Template)
+            .where(Template.owner_id == OFFICIAL_ACCOUNT_ID)
+            .order_by(Template.created_at)
+        ).all()
+    )
+    assert len(official) == SMALL_SIZE.official_templates
+    assert [template.visibility for template in official] == [
+        TemplateVisibility.PUBLIC,
+        TemplateVisibility.PUBLIC,
+        TemplateVisibility.PRIVATE,
+    ]
+    assert [template.featured_at is not None for template in official] == [True, False, False]
+    assert all(template.tiles for template in official)
+
+
+def test_a_single_official_template_is_a_draft_and_not_featured(db_session: Session):
+    super_admin: User = User(
+        email="nina@example.com", display_name="Nina", role=UserRole.SUPER_ADMIN
+    )
+    db_session.add(super_admin)
+    db_session.flush()
+
+    create_official_templates(db_session, get_settings(), [super_admin], count=1)
+
+    official: Template = db_session.scalars(
+        select(Template).where(Template.owner_id == OFFICIAL_ACCOUNT_ID)
+    ).one()
+    assert official.visibility == TemplateVisibility.PRIVATE
+    assert official.featured_at is None
+
+
 def test_running_the_seed_again_replaces_its_data_only(
     db_session: Session, stored_images: dict[str, bytes]
 ):
@@ -297,16 +383,66 @@ def test_running_the_seed_again_replaces_its_data_only(
         + SMALL_SIZE.unverified_accounts
         + SMALL_SIZE.google_accounts
     )
-    assert count(db_session, User) == accounts + 1
+    assert count_accounts(db_session) == accounts + 1
     assert count(db_session, Game) == SMALL_SIZE.closed_games
     assert count(db_session, TemplateSnapshot) == first_snapshots
     assert count(db_session, ModerationAction) == MODERATION_ACTIONS
     assert count(db_session, Report) == REPORTS
+    assert (
+        db_session.scalar(
+            select(func.count())
+            .select_from(Template)
+            .where(Template.owner_id == OFFICIAL_ACCOUNT_ID)
+        )
+        == SMALL_SIZE.official_templates
+    )
     assert db_session.scalars(
         select(Template.name).where(Template.owner_id == real_user.id)
     ).all() == ["Mine"]
     assert count(db_session, Image) == len(stored_images) + SMALL_SIZE.deleted_images
     assert first_keys.isdisjoint(stored_images)
+
+
+def test_running_the_seed_again_keeps_the_images_a_real_copy_still_uses(
+    db_session: Session, stored_images: dict[str, bytes]
+):
+    seed(db_session, stored_images)
+    real_user: User = User(email="real@example.com", display_name="Real")
+    db_session.add(real_user)
+    source: Template = db_session.scalars(
+        select(Template)
+        .where(Template.tiles.any(Tile.image.has(Image.status == ImageStatus.VISIBLE)))
+        .order_by(Template.name)
+        .limit(1)
+    ).one()
+    source.visibility = TemplateVisibility.PUBLIC
+    source.forks_allowed = True
+    db_session.flush()
+    assert db_session.scalar(
+        select(Template.id).where(
+            Template.id == source.id, listed_templates_condition(datetime.now(UTC))
+        )
+    )
+    copy_id: uuid.UUID = TemplateService(db_session, get_settings()).copy(real_user, source.id).id
+    kept_keys: set[str] = {
+        image.storage_key
+        for image in db_session.scalars(
+            select(Image).join(Tile, Tile.image_id == Image.id).where(Tile.template_id == copy_id)
+        )
+    }
+
+    seed(db_session, stored_images)
+
+    copy_images: list[Image] = list(
+        db_session.scalars(
+            select(Image).join(Tile, Tile.image_id == Image.id).where(Tile.template_id == copy_id)
+        ).all()
+    )
+    assert {image.storage_key for image in copy_images} == kept_keys
+    assert all(image.owner_id is None for image in copy_images)
+    assert {key for key in kept_keys if key in stored_images} == {
+        image.storage_key for image in copy_images if image.status == ImageStatus.VISIBLE
+    }
 
 
 def test_the_seeded_games_keep_the_closure_rules(

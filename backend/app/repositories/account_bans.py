@@ -39,3 +39,12 @@ def banned_user_ids(session: Session, user_ids: list[uuid.UUID], now: datetime) 
         AccountBan.user_id.in_(user_ids), is_active(now)
     )
     return set(session.scalars(statement).all())
+
+
+def list_bans_of_user(session: Session, user_id: uuid.UUID) -> list[AccountBan]:
+    statement: Select[AccountBan] = (
+        select(AccountBan)
+        .where(AccountBan.user_id == user_id)
+        .order_by(AccountBan.created_at, AccountBan.id)
+    )
+    return list(session.scalars(statement).all())

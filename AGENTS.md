@@ -1629,6 +1629,8 @@ A task is considered complete only when:
     language (§50).
 -   [ ] The privacy policy was checked, and updated when the change
     affects what it describes (§51).
+-   [ ] The account data export was checked, and updated when the change
+    adds personal data (§51, "Account data export").
 -   [ ] The seed data was checked, and updated when the feature adds data
     or cases worth trying for real (§28, "Seed data").
 -   [ ] Backend validation was executed when relevant.
@@ -1751,3 +1753,21 @@ processes. Where its text lives and how to update it:
 -   Describe in the policy a behavior the code does not have.
 -   Add an audience measurement or advertising cookie without a consent
     mechanism and an update of the policy.
+
+## Account data export
+
+`GET /auth/me/export` gives a user a copy of their personal data
+(right of access and portability): `app/services/account_export.py`,
+`app/schemas/account_export.py` and `app/api/presenters/account_export.py`
+(`docs/technical/authentication.md`, "Account data export").
+
+-   For every feature, when planning and again when reviewing, check
+    whether it adds or changes personal data the export must cover (a
+    new account field, a new kind of content, a new link between an
+    account and a game or a room).
+-   When it does, update the export in the same stack: the query, the
+    schema, the presenter and `tests/integration/test_account_export.py`.
+-   Never export a password hash, a token, nor the email or name of
+    another account.
+-   Say in the plan and the final report whether the export changed or
+    needed no change.

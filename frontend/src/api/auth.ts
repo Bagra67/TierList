@@ -84,6 +84,10 @@ export async function deleteAccount(body: DeleteAccountRequest): Promise<void> {
   setAccessToken(null);
 }
 
+async function exportAccountData(): Promise<Blob> {
+  return dataOrThrow(await apiClient.GET('/auth/me/export', { parseAs: 'blob' }));
+}
+
 async function verifyEmail(token: string): Promise<void> {
   throwIfError(await apiClient.POST('/auth/email/verify', { body: { token } }));
 }
@@ -208,6 +212,10 @@ export function useResetPassword() {
       forgetSession(queryClient);
     },
   });
+}
+
+export function useExportAccountData() {
+  return useMutation({ mutationFn: exportAccountData });
 }
 
 export function useDeleteAccount() {

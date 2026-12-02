@@ -12,12 +12,17 @@ from app.api.errors import (
     email_not_verified,
     image_not_found,
     invalid_cursor,
+    template_creation_limit_reached,
     template_has_no_tiles,
     template_hidden,
     template_not_found,
 )
 from app.api.presenters.templates import template_response
-from app.api.responses import UNAUTHORIZED_RESPONSE
+from app.api.responses import (
+    INVALID_CURSOR_RESPONSE,
+    TEMPLATE_CREATION_LIMIT_RESPONSE,
+    UNAUTHORIZED_RESPONSE,
+)
 from app.constants import messages
 from app.constants.error_codes import ErrorCode
 from app.constants.templates import CURSOR_MAX_LENGTH
@@ -29,6 +34,8 @@ from app.exceptions.pagination import InvalidCursorError
 from app.exceptions.templates import (
     InvalidTagError,
     LastTierError,
+    TagLimitReachedError,
+    TemplateCreationLimitReachedError,
     TemplateHasNoTilesError,
     TemplateHiddenError,
     TemplateNotFoundError,
@@ -44,6 +51,7 @@ from app.schemas.templates import (
     RemovedTemplateListResponse,
     RemovedTemplateResponse,
     RenameTemplateRequest,
+    SetForksAllowedRequest,
     SetTemplateTagsRequest,
     SetTemplateVisibilityRequest,
     TemplateListResponse,
@@ -60,12 +68,21 @@ TEMPLATE_NOT_FOUND_RESPONSES: dict[int | str, dict[str, Any]] = {
     **UNAUTHORIZED_RESPONSE,
     404: {"model": ErrorResponse, "description": messages.TEMPLATE_NOT_FOUND_DESCRIPTION},
 }
+OFFICIAL_TEMPLATE_LOCKED_RESPONSE: dict[int | str, dict[str, Any]] = {
+    409: {"model": ErrorResponse, "description": messages.OFFICIAL_TEMPLATE_LOCKED_DESCRIPTION},
+}
+TEMPLATE_CHANGE_RESPONSES: dict[int | str, dict[str, Any]] = {
+    **TEMPLATE_NOT_FOUND_RESPONSES,
+    **OFFICIAL_TEMPLATE_LOCKED_RESPONSE,
+}
 TIER_NOT_FOUND_RESPONSES: dict[int | str, dict[str, Any]] = {
     **UNAUTHORIZED_RESPONSE,
+    **OFFICIAL_TEMPLATE_LOCKED_RESPONSE,
     404: {"model": ErrorResponse, "description": messages.TEMPLATE_OR_TIER_NOT_FOUND_DESCRIPTION},
 }
 TILE_NOT_FOUND_RESPONSES: dict[int | str, dict[str, Any]] = {
     **UNAUTHORIZED_RESPONSE,
+    **OFFICIAL_TEMPLATE_LOCKED_RESPONSE,
     404: {"model": ErrorResponse, "description": messages.TEMPLATE_OR_TILE_NOT_FOUND_DESCRIPTION},
 }
 SET_VISIBILITY_RESPONSES: dict[int | str, dict[str, Any]] = {
@@ -78,6 +95,10 @@ SET_VISIBILITY_RESPONSES: dict[int | str, dict[str, Any]] = {
 }
 SET_TAGS_RESPONSES: dict[int | str, dict[str, Any]] = {
     **TEMPLATE_NOT_FOUND_RESPONSES,
+    409: {
+        "model": ErrorResponse,
+        "description": messages.TAG_LIMIT_REACHED_OR_OFFICIAL_TEMPLATE_LOCKED_DESCRIPTION,
+    },
     422: {"model": ErrorResponse, "description": messages.INVALID_TAG_DESCRIPTION},
 }
 TILE_EMPTY_RESPONSE: dict[int | str, dict[str, Any]] = {
@@ -117,24 +138,29 @@ def _tile_empty() -> AppHTTPException:
     )
 
 
-@router.post("", status_code=201, responses=UNAUTHORIZED_RESPONSE)
+@router.post(
+    "",
+    status_code=201,
+    responses={**UNAUTHORIZED_RESPONSE, **TEMPLATE_CREATION_LIMIT_RESPONSE},
+)
 def create_template(
     payload: CreateTemplateRequest,
     user: CurrentUserDep,
     service: TemplateServiceDep,
     storage: ImageStorageDep,
 ) -> TemplateResponse:
-    """Creates a template with the six default tiers (S to E) and no tile."""
-    template: Template = service.create(user, payload.name)
+    """Creates a template with the six default tiers (S to E) and no tile. An account creates a
+    limited number of templates per hour, copies and deleted templates included."""
+    try:
+        template: Template = service.create(user, payload.name)
+    except TemplateCreationLimitReachedError as exc:
+        raise template_creation_limit_reached(exc) from exc
     return template_response(template, storage)
 
 
 @router.get(
     "",
-    responses={
-        **UNAUTHORIZED_RESPONSE,
-        400: {"model": ErrorResponse, "description": messages.INVALID_CURSOR_DESCRIPTION},
-    },
+    responses={**UNAUTHORIZED_RESPONSE, **INVALID_CURSOR_RESPONSE},
 )
 def list_templates(
     user: CurrentUserDep,
@@ -174,8 +200,8 @@ def get_template(
     service: TemplateServiceDep,
     storage: ImageStorageDep,
 ) -> TemplateResponse:
-    """A template of the account, with its tiers and its tiles sorted by position. 404 for a deleted
-    template or one of another account."""
+    """A template of the account, or an official template for a super admin, with its tiers and its
+    tiles sorted by position. 404 for a deleted template or one of another account."""
     try:
         template: Template = service.get(user, template_id)
     except TemplateNotFoundError as exc:
@@ -183,7 +209,7 @@ def get_template(
     return template_response(template, storage)
 
 
-@router.patch("/{template_id}", responses=TEMPLATE_NOT_FOUND_RESPONSES)
+@router.patch("/{template_id}", responses=TEMPLATE_CHANGE_RESPONSES)
 def rename_template(
     template_id: uuid.UUID,
     payload: RenameTemplateRequest,
@@ -194,6 +220,24 @@ def rename_template(
     """Renames a template; its last modification date is updated."""
     try:
         template: Template = service.rename(user, template_id, payload.name)
+    except TemplateNotFoundError as exc:
+        raise template_not_found() from exc
+    return template_response(template, storage)
+
+
+@router.put("/{template_id}/forks-allowed", responses=TEMPLATE_CHANGE_RESPONSES)
+def set_template_forks_allowed(
+    template_id: uuid.UUID,
+    payload: SetForksAllowedRequest,
+    user: CurrentUserDep,
+    service: TemplateServiceDep,
+    storage: ImageStorageDep,
+) -> TemplateResponse:
+    """Allows or stops allowing other accounts to copy the template while it is public, by its
+    owner (or the super admin holding the edit lease of an official template). Not allowed by
+    default; the copies already made stay."""
+    try:
+        template: Template = service.set_forks_allowed(user, template_id, payload.forks_allowed)
     except TemplateNotFoundError as exc:
         raise template_not_found() from exc
     return template_response(template, storage)
@@ -231,15 +275,22 @@ def set_template_tags(
     service: TemplateServiceDep,
     storage: ImageStorageDep,
 ) -> TemplateResponse:
-    """Replaces the tags of a template, by its owner: 5 at most, 30 characters at most each, with at
-    least one Latin letter or digit. A tag equal to an earlier one ignoring case and accents is
-    dropped; the first one is kept. Its last modification date is updated."""
+    """Replaces the tags of a template: `max_tags` at most (409 past it), 30 characters at most
+    each, with at least one Latin letter or digit. A tag equal to an earlier one ignoring case and
+    accents is dropped; the first one is kept. Its last modification date is updated."""
     try:
         template: Template = service.set_tags(user, template_id, payload.tags)
     except TemplateNotFoundError as exc:
         raise template_not_found() from exc
     except InvalidTagError as exc:
         raise _invalid_tag() from exc
+    except TagLimitReachedError as exc:
+        raise AppHTTPException(
+            status_code=409,
+            code=ErrorCode.TAG_LIMIT_REACHED,
+            detail=messages.TAG_LIMIT_REACHED.format(max_tags=exc.max_tags),
+            params={"max_tags": exc.max_tags},
+        ) from exc
     return template_response(template, storage)
 
 
@@ -255,7 +306,7 @@ def delete_template(
         raise template_not_found() from exc
 
 
-@router.post("/{template_id}/tiers", status_code=201, responses=TEMPLATE_NOT_FOUND_RESPONSES)
+@router.post("/{template_id}/tiers", status_code=201, responses=TEMPLATE_CHANGE_RESPONSES)
 def add_tier(
     template_id: uuid.UUID,
     user: CurrentUserDep,

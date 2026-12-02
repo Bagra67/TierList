@@ -116,6 +116,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Account Data
+         * @description A copy of the personal data of the signed-in account, as a JSON file to download. Two
+         *     exports of the same account are spaced by a delay: before its end, the answer is 429 with the
+         *     `retry_at` date.
+         */
+        get: operations["export_account_data_auth_me_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/email/verification": {
         parameters: {
             query?: never;
@@ -300,7 +322,8 @@ export interface paths {
         put?: never;
         /**
          * Create Template
-         * @description Creates a template with the six default tiers (S to E) and no tile.
+         * @description Creates a template with the six default tiers (S to E) and no tile. An account creates a
+         *     limited number of templates per hour, copies and deleted templates included.
          */
         post: operations["create_template_templates_post"];
         delete?: never;
@@ -339,8 +362,8 @@ export interface paths {
         };
         /**
          * Get Template
-         * @description A template of the account, with its tiers and its tiles sorted by position. 404 for a deleted
-         *     template or one of another account.
+         * @description A template of the account, or an official template for a super admin, with its tiers and its
+         *     tiles sorted by position. 404 for a deleted template or one of another account.
          */
         get: operations["get_template_templates__template_id__get"];
         put?: never;
@@ -358,6 +381,28 @@ export interface paths {
          * @description Renames a template; its last modification date is updated.
          */
         patch: operations["rename_template_templates__template_id__patch"];
+        trace?: never;
+    };
+    "/templates/{template_id}/forks-allowed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Template Forks Allowed
+         * @description Allows or stops allowing other accounts to copy the template while it is public, by its
+         *     owner (or the super admin holding the edit lease of an official template). Not allowed by
+         *     default; the copies already made stay.
+         */
+        put: operations["set_template_forks_allowed_templates__template_id__forks_allowed_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/templates/{template_id}/visibility": {
@@ -392,9 +437,9 @@ export interface paths {
         get?: never;
         /**
          * Set Template Tags
-         * @description Replaces the tags of a template, by its owner: 5 at most, 30 characters at most each, with at
-         *     least one Latin letter or digit. A tag equal to an earlier one ignoring case and accents is
-         *     dropped; the first one is kept. Its last modification date is updated.
+         * @description Replaces the tags of a template: `max_tags` at most (409 past it), 30 characters at most
+         *     each, with at least one Latin letter or digit. A tag equal to an earlier one ignoring case and
+         *     accents is dropped; the first one is kept. Its last modification date is updated.
          */
         put: operations["set_template_tags_templates__template_id__tags_put"];
         post?: never;
@@ -495,6 +540,163 @@ export interface paths {
         patch: operations["update_tile_templates__template_id__tiles__tile_id__patch"];
         trace?: never;
     };
+    "/moderation/official-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Official Templates
+         * @description The official templates, drafts and published ones, most recently changed first, with the
+         *     super admin holding the edit lease of each.
+         */
+        get: operations["list_official_templates_moderation_official_templates_get"];
+        put?: never;
+        /**
+         * Create Official Template
+         * @description Creates an official template, owned by the site, as a draft with the default tiers. The
+         *     super admin who creates it holds its edit lease. Written to the log.
+         */
+        post: operations["create_official_template_moderation_official_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/moderation/official-templates/{template_id}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lock Official Template
+         * @description Takes or renews the edit lease of an official template, for a few minutes: the editor
+         *     renews it while the page is open. Refused (409, with the `editor` display name) while another
+         *     super admin holds it. The template's content is changed through the /templates routes.
+         */
+        post: operations["lock_official_template_moderation_official_templates__template_id__lock_post"];
+        /**
+         * Unlock Official Template
+         * @description Gives back the edit lease of an official template, when the editor leaves the page. Does
+         *     nothing when another super admin holds it.
+         */
+        delete: operations["unlock_official_template_moderation_official_templates__template_id__lock_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/moderation/official-templates/{template_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish Official Template
+         * @description Publishes a draft official template: it is listed, playable and liked like any public
+         *     template, signed by TierList. Refused without tiles or while hidden. Written to the log.
+         */
+        post: operations["publish_official_template_moderation_official_templates__template_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/moderation/official-templates/{template_id}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unpublish Official Template
+         * @description Turns a published official template back into a draft, seen by the super admins only; it
+         *     leaves the TierList picks. Games already started go on. Written to the log.
+         */
+        post: operations["unpublish_official_template_moderation_official_templates__template_id__unpublish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/moderation/official-templates/{template_id}/feature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Feature Official Template
+         * @description Puts a published official template in the TierList picks, first on the home page and on
+         *     the public templates. Refused for a draft or while hidden. Written to the log.
+         */
+        post: operations["feature_official_template_moderation_official_templates__template_id__feature_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/moderation/official-templates/{template_id}/unfeature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unfeature Official Template
+         * @description Takes an official template out of the TierList picks. Written to the log.
+         */
+        post: operations["unfeature_official_template_moderation_official_templates__template_id__unfeature_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/moderation/official-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Official Template
+         * @description Deletes an official template like any template: the super admins can restore or erase it
+         *     from the deleted templates until the purge. Written to the log.
+         */
+        delete: operations["delete_official_template_moderation_official_templates__template_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/marketplace/templates": {
         parameters: {
             query?: never;
@@ -511,6 +713,27 @@ export interface paths {
          *     `q`, `tag` and `sort`.
          */
         get: operations["list_marketplace_templates_marketplace_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/marketplace/featured": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Featured Templates
+         * @description The TierList picks, without an account: the featured official templates that are listed,
+         *     most recently featured first, at most six.
+         */
+        get: operations["list_featured_templates_marketplace_featured_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -605,6 +828,106 @@ export interface paths {
          * @description Removes the account's like of a public template. Without a like, changes nothing.
          */
         delete: operations["unlike_template_marketplace_templates__template_id__like_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/marketplace/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Favorite Templates
+         * @description The account's favorites, by pages, most recently added first. Only the templates that are
+         *     listed are returned; the others stay in the favorites and come back once listed again.
+         *     `cursor` is the `next_cursor` of the previous page.
+         */
+        get: operations["list_favorite_templates_marketplace_favorites_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/marketplace/favorite-states": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Favorite States
+         * @description The account's favorite state of several public templates at once (one page of cards). The
+         *     templates that are not listed are left out.
+         */
+        get: operations["list_favorite_states_marketplace_favorite_states_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/marketplace/templates/{template_id}/favorite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Favorite
+         * @description Whether this public template is in the account's favorites.
+         */
+        get: operations["get_favorite_marketplace_templates__template_id__favorite_get"];
+        /**
+         * Favorite Template
+         * @description Adds a public template of another account to the account's favorites, with a confirmed
+         *     email address. Adding it again changes nothing.
+         */
+        put: operations["favorite_template_marketplace_templates__template_id__favorite_put"];
+        post?: never;
+        /**
+         * Unfavorite Template
+         * @description Removes a public template from the account's favorites. Without a favorite, changes
+         *     nothing.
+         */
+        delete: operations["unfavorite_template_marketplace_templates__template_id__favorite_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/marketplace/templates/{template_id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Copy State
+         * @description Whether the account may copy this public template into its own templates.
+         */
+        get: operations["get_copy_state_marketplace_templates__template_id__copy_get"];
+        put?: never;
+        /**
+         * Copy Template
+         * @description Copies a public template of another account whose owner allows copies into a new private
+         *     template of the account, with its tiers, tiles and tags. The copy keeps the templates it comes
+         *     from. A template with more tiles or tags than a template of the account can have cannot be
+         *     copied. A copy counts in the templates the account may create per hour.
+         */
+        post: operations["copy_template_marketplace_templates__template_id__copy_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1557,6 +1880,35 @@ export interface components {
             actor_name: string;
         };
         /**
+         * AccountExportResponse
+         * @description A copy of the personal data of the account (right of access and portability). It never
+         *     contains a password, a token, nor the email of another account.
+         */
+        AccountExportResponse: {
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            account: components["schemas"]["ExportedAccount"];
+            /** Templates */
+            templates: components["schemas"]["ExportedTemplate"][];
+            /** Rooms */
+            rooms: components["schemas"]["ExportedRoom"][];
+            /** Games */
+            games: components["schemas"]["ExportedGame"][];
+            /** Images */
+            images: components["schemas"]["ExportedImage"][];
+            /** Likes */
+            likes: components["schemas"]["ExportedTemplateReference"][];
+            /** Favorites */
+            favorites: components["schemas"]["ExportedTemplateReference"][];
+            /** Reports */
+            reports: components["schemas"]["ExportedReport"][];
+            /** Bans */
+            bans: components["schemas"]["ExportedBan"][];
+        };
+        /**
          * AccountPastBanResponse
          * @description A ban that was lifted, replaced by another one or that reached its end: lifted_at is empty in
          *     the last case.
@@ -1681,6 +2033,15 @@ export interface components {
              * @description Running version, the same as the one of /health.
              */
             release: string;
+        };
+        /**
+         * CopyStateResponse
+         * @description Whether the account may copy the public template: false for its owner, when copies are
+         *     not allowed, or when it has more tiles or tags than a copy can keep.
+         */
+        CopyStateResponse: {
+            /** Can Copy */
+            can_copy: boolean;
         };
         /**
          * CreateReportRequest
@@ -1864,6 +2225,250 @@ export interface components {
             } | null;
             /** Errors */
             errors?: components["schemas"]["FieldError"][] | null;
+        };
+        /**
+         * ExportedAccount
+         * @description The account itself; `google_emails` are the emails of the linked Google identities.
+         */
+        ExportedAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Display Name */
+            display_name: string;
+            role: components["schemas"]["UserRole"];
+            /** Has Password */
+            has_password: boolean;
+            /** Email Verified At */
+            email_verified_at: string | null;
+            /** Google Emails */
+            google_emails: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ExportedBan
+         * @description A ban of the account; `ends_at` is null for a permanent ban, `lifted_at` is set when a super
+         *     admin lifted it.
+         */
+        ExportedBan: {
+            /** Reason */
+            reason: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Ends At */
+            ends_at: string | null;
+            /** Lifted At */
+            lifted_at: string | null;
+        };
+        /**
+         * ExportedGame
+         * @description A closed game the account played or hosted; `results_url` is null when moderation hid the
+         *     results, `placements` is empty when the host did not play.
+         */
+        ExportedGame: {
+            /** Template Name */
+            template_name: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Closed At */
+            closed_at: string | null;
+            /** Results Url */
+            results_url: string | null;
+            /** Placements */
+            placements: components["schemas"]["ExportedPlacement"][];
+        };
+        /**
+         * ExportedImage
+         * @description An image uploaded by the account; `url` is null when moderation hid or deleted it, and
+         *     `moderation_reason` says why.
+         */
+        ExportedImage: {
+            /** Url */
+            url: string | null;
+            status: components["schemas"]["ImageStatus"];
+            /** Moderation Reason */
+            moderation_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ExportedPlacement
+         * @description Where the account placed an item at the end of a game; `tier_name` is null when the item
+         *     was left out.
+         */
+        ExportedPlacement: {
+            /** Item Text */
+            item_text: string | null;
+            /** Item Image Url */
+            item_image_url: string | null;
+            /** Tier Name */
+            tier_name: string | null;
+        };
+        /**
+         * ExportedReport
+         * @description A report sent by the account; `target_id` is the id of the reported content.
+         */
+        ExportedReport: {
+            target_type: components["schemas"]["ModerationTargetType"];
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            reason: components["schemas"]["ReportReason"];
+            /** Details */
+            details: string | null;
+            status: components["schemas"]["ReportStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Closed At */
+            closed_at: string | null;
+        };
+        /**
+         * ExportedRoom
+         * @description A room where the account has a seat; `is_host` is true when the account is its host.
+         */
+        ExportedRoom: {
+            /** Code */
+            code: string;
+            /** Url */
+            url: string;
+            status: components["schemas"]["RoomStatus"];
+            /** Is Host */
+            is_host: boolean;
+            /** Template Name */
+            template_name: string | null;
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+        };
+        /**
+         * ExportedTemplate
+         * @description A template of the account, deleted ones included until they are purged (`deleted_at`).
+         */
+        ExportedTemplate: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            visibility: components["schemas"]["TemplateVisibility"];
+            moderation: components["schemas"]["TemplateModeration"];
+            /** Moderation Reason */
+            moderation_reason: string | null;
+            /** Forks Allowed */
+            forks_allowed: boolean;
+            /** Tags */
+            tags: string[];
+            /** Tiers */
+            tiers: components["schemas"]["ExportedTier"][];
+            /** Tiles */
+            tiles: components["schemas"]["ExportedTile"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Deleted At */
+            deleted_at: string | null;
+            /** Deletion Reason */
+            deletion_reason: string | null;
+        };
+        /**
+         * ExportedTemplateReference
+         * @description A template of another account that the account liked or added to its favorites.
+         */
+        ExportedTemplateReference: {
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Template Name */
+            template_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ExportedTier
+         * @description A tier of a template.
+         */
+        ExportedTier: {
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+        };
+        /**
+         * ExportedTile
+         * @description A tile of a template; `image_url` is null without an image or when moderation removed it.
+         */
+        ExportedTile: {
+            /** Text */
+            text: string | null;
+            /** Image Url */
+            image_url: string | null;
+        };
+        /**
+         * FavoriteStateResponse
+         * @description Whether the public template is in the account's favorites, and whether the account may add
+         *     it (false for its owner).
+         */
+        FavoriteStateResponse: {
+            /** Favorited */
+            favorited: boolean;
+            /** Can Favorite */
+            can_favorite: boolean;
+        };
+        /**
+         * FavoriteStatesResponse
+         * @description The favorite states of the requested templates that are listed, in the requested order; the
+         *     others are left out.
+         */
+        FavoriteStatesResponse: {
+            /** Items */
+            items: components["schemas"]["TemplateFavoriteStateResponse"][];
+        };
+        /**
+         * FeaturedTemplatesResponse
+         * @description The TierList picks: the featured official templates that are listed, most recently featured
+         *     first.
+         */
+        FeaturedTemplatesResponse: {
+            /** Items */
+            items: components["schemas"]["MarketplaceTemplateResponse"][];
         };
         /** FieldError */
         FieldError: {
@@ -2129,6 +2734,26 @@ export interface components {
             items: components["schemas"]["TemplateLikeStateResponse"][];
         };
         /**
+         * LineageAncestorResponse
+         * @description A template a copy comes from. `template_id` is set only while that template is listed,
+         *     so it can be linked; `name` is its current name then, and the name it had when it was copied
+         *     otherwise, from its parent up to the original; a long chain keeps only its nearest ancestors
+         *     and the original. `removed_by_moderation` is true while moderation hides or deletes that
+         *     template, and stays true after its erasure: `name` and `owner_name` are then null. `owner_name`
+         *     is also null once the template is erased or its owner's account deleted, and while its owner
+         *     is banned.
+         */
+        LineageAncestorResponse: {
+            /** Template Id */
+            template_id: string | null;
+            /** Name */
+            name: string | null;
+            /** Owner Name */
+            owner_name: string | null;
+            /** Removed By Moderation */
+            removed_by_moderation: boolean;
+        };
+        /**
          * LoginRequest
          * @description Sign-in with an email and a password.
          */
@@ -2169,7 +2794,9 @@ export interface components {
          * MarketplaceTemplateResponse
          * @description A card of the marketplace. The preview is the image of the first tile:
          *     `preview_image_removed` is true when moderation removed it, and both are empty when the first
-         *     tile has no image. `tier_colors` are the colors of the tiers, top to bottom.
+         *     tile has no image. `tier_colors` are the colors of the tiers, top to bottom. `featured` is true
+         *     for an official template in the TierList picks. `copied_from` is the template it was copied
+         *     from, null when it is not a copy.
          */
         MarketplaceTemplateResponse: {
             /**
@@ -2181,6 +2808,8 @@ export interface components {
             name: string;
             /** Owner Name */
             owner_name: string;
+            /** Featured */
+            featured: boolean;
             /** Tags */
             tags: string[];
             /** Tile Count */
@@ -2193,16 +2822,18 @@ export interface components {
             preview_image_removed: boolean;
             /** Tier Colors */
             tier_colors: string[];
+            copied_from: components["schemas"]["LineageAncestorResponse"] | null;
         };
         /**
          * ModerationActionKind
          * @description Action d'un super admin, écrite au journal de modération (US-1.9).
          * @enum {string}
          */
-        ModerationActionKind: "dismiss" | "hide" | "unhide" | "delete" | "ban" | "lift_ban" | "restore" | "purge";
+        ModerationActionKind: "dismiss" | "hide" | "unhide" | "delete" | "ban" | "lift_ban" | "restore" | "purge" | "create" | "edit" | "publish" | "unpublish" | "feature" | "unfeature";
         /**
          * ModerationActionResponse
-         * @description An entry of the moderation log (US-1.9).
+         * @description An entry of the moderation log (US-1.9). `reason` is null for the editorial actions on the
+         *     official templates.
          */
         ModerationActionResponse: {
             /**
@@ -2226,7 +2857,7 @@ export interface components {
             /** Target Label */
             target_label: string;
             /** Reason */
-            reason: string;
+            reason: string | null;
         };
         /**
          * ModerationLogResponse
@@ -2253,6 +2884,53 @@ export interface components {
          * @enum {string}
          */
         ModerationTargetType: "template" | "image" | "account" | "nickname" | "game";
+        /**
+         * OfficialTemplateLeaseResponse
+         * @description The edit lease of an official template, held by the caller until `editing_until`.
+         */
+        OfficialTemplateLeaseResponse: {
+            /** Editing By Name */
+            editing_by_name: string;
+            /**
+             * Editing Until
+             * Format: date-time
+             */
+            editing_until: string;
+        };
+        /**
+         * OfficialTemplateListResponse
+         * @description The official templates, most recently changed first.
+         */
+        OfficialTemplateListResponse: {
+            /** Items */
+            items: components["schemas"]["OfficialTemplateSummaryResponse"][];
+        };
+        /**
+         * OfficialTemplateSummaryResponse
+         * @description An official template in the list of the moderation area: draft (`private`) or published
+         *     (`public`), in the TierList picks or not, and the super admin editing it, if any.
+         */
+        OfficialTemplateSummaryResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Tile Count */
+            tile_count: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            visibility: components["schemas"]["TemplateVisibility"];
+            /** Featured */
+            featured: boolean;
+            /** Editing By Name */
+            editing_by_name: string | null;
+        };
         /**
          * OpenReportCountResponse
          * @description The number of contents that have at least one open report.
@@ -2350,7 +3028,10 @@ export interface components {
         /**
          * PublicTemplateResponse
          * @description A public template as everyone sees it: its name, its owner's display name, its tags, its
-         *     number of likes, its tiers and its tiles in their order.
+         *     number of likes, its tiers and its tiles in their order. `featured` is true for an official
+         *     template in the TierList picks. `copy_allowed` is true when its owner allows copies and it
+         *     fits the limits of a copy. `lineage` lists the templates it was copied from, from its parent
+         *     up to the original, empty for a template that is not a copy.
          */
         PublicTemplateResponse: {
             /**
@@ -2362,6 +3043,8 @@ export interface components {
             name: string;
             /** Owner Name */
             owner_name: string;
+            /** Featured */
+            featured: boolean;
             /** Tags */
             tags: string[];
             /** Like Count */
@@ -2370,6 +3053,10 @@ export interface components {
             tiers: components["schemas"]["TierResponse"][];
             /** Tiles */
             tiles: components["schemas"]["PublicTileResponse"][];
+            /** Copy Allowed */
+            copy_allowed: boolean;
+            /** Lineage */
+            lineage: components["schemas"]["LineageAncestorResponse"][];
         };
         /**
          * PublicTileResponse
@@ -2552,6 +3239,11 @@ export interface components {
              */
             id: string;
         };
+        /**
+         * ReportStatus
+         * @enum {string}
+         */
+        ReportStatus: "open" | "dismissed" | "actioned";
         /**
          * ReportTargetKind
          * @description Ce que désigne target_id dans un signalement (US-1.2).
@@ -2751,6 +3443,14 @@ export interface components {
             hidden: boolean;
         };
         /**
+         * SetForksAllowedRequest
+         * @description Whether other accounts may copy the template while it is public.
+         */
+        SetForksAllowedRequest: {
+            /** Forks Allowed */
+            forks_allowed: boolean;
+        };
+        /**
          * SetTemplateTagsRequest
          * @description Every tag of the template, in the order to show them; they replace the current ones.
          *     Surrounding spaces are removed, and a tag equal to an earlier one ignoring case and accents is
@@ -2779,6 +3479,21 @@ export interface components {
             id: string;
             /** Display Name */
             display_name: string;
+        };
+        /**
+         * TemplateFavoriteStateResponse
+         * @description The favorite state of one public template, for the marketplace cards.
+         */
+        TemplateFavoriteStateResponse: {
+            /** Favorited */
+            favorited: boolean;
+            /** Can Favorite */
+            can_favorite: boolean;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
         };
         /**
          * TemplateLikeStateResponse
@@ -2817,8 +3532,14 @@ export interface components {
         /**
          * TemplateResponse
          * @description A template with its tiers and its tiles sorted by position, and its tags in their order.
-         *     `max_tiles` is the maximum number of tiles; `first_made_public_at` is kept when the template
-         *     goes back to private.
+         *     `max_tiles` and `max_tags` are the maximum numbers of tiles and tags; `first_made_public_at` is
+         *     kept when the template goes back to private. `official` is true for a template owned by the
+         *     site, edited by the super admins: `featured` is then true when it is in the TierList picks, and
+         *     `editing_by_name` and `editing_until` name the super admin holding its edit lease, until when
+         *     (both null when nobody holds it). `forks_allowed` is true when other accounts may copy it
+         *     while it is public. `copied_from` is the name, when copied, of the template it was copied
+         *     from, null when it is not a copy. `copied_from_removed_by_moderation` is true while moderation
+         *     hides or deletes that template, and after its erasure: `copied_from` is then null.
          */
         TemplateResponse: {
             /**
@@ -2846,12 +3567,28 @@ export interface components {
             tiles: components["schemas"]["TileResponse"][];
             /** Max Tiles */
             max_tiles: number;
+            /** Max Tags */
+            max_tags: number;
             moderation: components["schemas"]["TemplateModeration"];
             /** Moderation Reason */
             moderation_reason: string | null;
             visibility: components["schemas"]["TemplateVisibility"];
             /** First Made Public At */
             first_made_public_at: string | null;
+            /** Official */
+            official: boolean;
+            /** Featured */
+            featured: boolean;
+            /** Editing By Name */
+            editing_by_name: string | null;
+            /** Editing Until */
+            editing_until: string | null;
+            /** Forks Allowed */
+            forks_allowed: boolean;
+            /** Copied From */
+            copied_from: string | null;
+            /** Copied From Removed By Moderation */
+            copied_from_removed_by_moderation: boolean;
         };
         /**
          * TemplateSummaryResponse
@@ -2923,8 +3660,9 @@ export interface components {
         /**
          * TileResponse
          * @description A tile of the template, in the template's order. `image_removed` is true when moderation hid
-         *     or deleted the image: `image_url` is then null. `image_status` and `image_moderation_reason` are
-         *     only shown to the owner.
+         *     or deleted the image: `image_url` is then null. `image_status` is only shown to the owner, and
+         *     `image_moderation_reason` only when the image is theirs, not one a copy took from another
+         *     account.
          */
         TileResponse: {
             /**
@@ -3624,6 +4362,53 @@ export interface operations {
             };
         };
     };
+    export_account_data_auth_me_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountExportResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Data of the account exported too recently */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     request_email_verification_auth_email_verification_post: {
         parameters: {
             query?: never;
@@ -4066,6 +4851,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too many templates created in the last hour */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Internal server error */
             500: {
                 headers: {
@@ -4271,6 +5065,86 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Official template edited by another super admin, or edit lease not held */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_template_forks_allowed_templates__template_id__forks_allowed_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetForksAllowedRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Template not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Official template edited by another super admin, or edit lease not held */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -4413,6 +5287,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Maximum number of tags reached, or official template edited by another super admin */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Tag without a Latin letter or digit, or invalid request */
             422: {
                 headers: {
@@ -4464,6 +5347,15 @@ export interface operations {
             };
             /** @description Template not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Official template edited by another super admin, or edit lease not held */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4602,6 +5494,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Official template edited by another super admin, or edit lease not held */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -4732,6 +5633,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Official template edited by another super admin, or edit lease not held */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -4795,6 +5705,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Official template edited by another super admin, or edit lease not held */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Tile without text nor image, or invalid request */
             422: {
                 headers: {
@@ -4802,6 +5721,632 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_official_templates_moderation_official_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficialTemplateListResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a super admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_official_template_moderation_official_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a super admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    lock_official_template_moderation_official_templates__template_id__lock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficialTemplateLeaseResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a super admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Template not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Official template edited by another super admin, or edit lease not held */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unlock_official_template_moderation_official_templates__template_id__lock_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a super admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Template not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publish_official_template_moderation_official_templates__template_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a super admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Template not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Official template edited by another super admin, without tiles, hidden or not published */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unpublish_official_template_moderation_official_templates__template_id__unpublish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a super admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Template not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Official template edited by another super admin, without tiles, hidden or not published */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    feature_official_template_moderation_official_templates__template_id__feature_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a super admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Template not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Official template edited by another super admin, without tiles, hidden or not published */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unfeature_official_template_moderation_official_templates__template_id__unfeature_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a super admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Template not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Official template edited by another super admin, without tiles, hidden or not published */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_official_template_moderation_official_templates__template_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not a super admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Template not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Official template edited by another super admin, without tiles, hidden or not published */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Internal server error */
@@ -4855,6 +6400,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_featured_templates_marketplace_featured_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeaturedTemplatesResponse"];
                 };
             };
             /** @description Internal server error */
@@ -5174,6 +6748,440 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_favorite_templates_marketplace_favorites_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketplaceTemplateListResponse"];
+                };
+            };
+            /** @description Cursor that cannot be read, or made for another list */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_favorite_states_marketplace_favorite_states_get: {
+        parameters: {
+            query: {
+                template_id: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteStatesResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_favorite_marketplace_templates__template_id__favorite_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteStateResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Template not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    favorite_template_marketplace_templates__template_id__favorite_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteStateResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Email address not confirmed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Template not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The account owns the template */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unfavorite_template_marketplace_templates__template_id__favorite_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteStateResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Template not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_copy_state_marketplace_templates__template_id__copy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopyStateResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Template not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    copy_template_marketplace_templates__template_id__copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Template not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The account owns the template, its owner does not allow copies, or it has more tiles or tags than a copy can keep */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many templates created in the last hour */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Internal server error */
@@ -8008,7 +10016,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Super admin */
+            /** @description Super admin or official account */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -18,6 +18,7 @@ from app.models.user import User
 from app.seo.head import PageHead
 from app.seo.language import language_from_accept_language
 from app.services.account_bans import AccountBanService
+from app.services.account_export import AccountExportService
 from app.services.account_review import AccountReviewService
 from app.services.auth import AuthenticatedSession, AuthService
 from app.services.email import EmailSender
@@ -31,6 +32,7 @@ from app.services.image_storage import ImageStorage, create_image_storage
 from app.services.images import ImageService
 from app.services.marketplace import MarketplaceService
 from app.services.moderation_log import ModerationLogService
+from app.services.official_templates import OfficialTemplateService
 from app.services.recent_uploads import RecentUploadsService
 from app.services.report_queue import ReportQueueService
 from app.services.reports import ReportService
@@ -49,6 +51,13 @@ def get_auth_service(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> AuthService:
     return AuthService(session, settings)
+
+
+def get_account_export_service(
+    session: Annotated[Session, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> AccountExportService:
+    return AccountExportService(session, settings)
 
 
 def get_template_service(
@@ -120,6 +129,15 @@ def get_template_moderation_service(
     return TemplateModerationService(session, moderation_log, settings)
 
 
+def get_official_template_service(
+    session: Annotated[Session, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    templates: Annotated[TemplateService, Depends(get_template_service)],
+    moderation_log: Annotated[ModerationLogService, Depends(get_moderation_log_service)],
+) -> OfficialTemplateService:
+    return OfficialTemplateService(session, settings, templates, moderation_log)
+
+
 def get_recent_uploads_service(
     session: Annotated[Session, Depends(get_db_session)],
 ) -> RecentUploadsService:
@@ -150,7 +168,13 @@ def build_game_service(
     scheduler: RoundScheduler,
 ) -> GameService:
     rooms: RoomService = RoomService(session, settings, publisher)
-    return GameService(session, publisher, rooms, TemplateService(session, settings), scheduler)
+    return GameService(
+        session,
+        publisher,
+        rooms,
+        TemplateService(session, settings),
+        scheduler,
+    )
 
 
 def get_game_service(
@@ -296,6 +320,7 @@ OptionalUserDep = Annotated[User | None, Depends(get_optional_user)]
 SuperAdminDep = Annotated[User, Depends(get_current_super_admin)]
 RoomViewerDep = Annotated[RoomViewer, Depends(get_room_viewer)]
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
+AccountExportServiceDep = Annotated[AccountExportService, Depends(get_account_export_service)]
 TemplateServiceDep = Annotated[TemplateService, Depends(get_template_service)]
 MarketplaceServiceDep = Annotated[MarketplaceService, Depends(get_marketplace_service)]
 SeoServiceDep = Annotated[SeoService, Depends(get_seo_service)]
@@ -307,6 +332,9 @@ ReportServiceDep = Annotated[ReportService, Depends(get_report_service)]
 ReportQueueServiceDep = Annotated[ReportQueueService, Depends(get_report_queue_service)]
 ModerationLogServiceDep = Annotated[ModerationLogService, Depends(get_moderation_log_service)]
 ImageServiceDep = Annotated[ImageService, Depends(get_image_service)]
+OfficialTemplateServiceDep = Annotated[
+    OfficialTemplateService, Depends(get_official_template_service)
+]
 TemplateModerationServiceDep = Annotated[
     TemplateModerationService, Depends(get_template_moderation_service)
 ]

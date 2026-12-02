@@ -18,13 +18,17 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm.interfaces import LoaderOption
 from sqlalchemy.sql.dml import ReturningDelete
 
 from app.constants.marketplace import MarketplaceSort
+from app.constants.templates import OFFICIAL_ACCOUNT_ID
 from app.models.account_ban import AccountBan
-from app.models.enums import TemplateModeration, TemplateVisibility
+from app.models.enums import TemplateModeration, TemplateVisibility, UserRole
 from app.models.image import Image, ImageStatus
 from app.models.template import Template
+from app.models.template_ancestor import TemplateAncestor
+from app.models.template_favorite import TemplateFavorite
 from app.models.template_like import TemplateLike
 from app.models.template_snapshot import TemplateSnapshot
 from app.models.template_tag import TemplateTag
@@ -61,6 +65,26 @@ def get_owned_template(
     )
 
 
+def get_editable_template(
+    session: Session, template_id: uuid.UUID, user_id: uuid.UUID, for_update: bool = False
+) -> Template | None:
+    user_is_super_admin: ColumnElement[bool] = exists().where(
+        User.id == user_id, User.role == UserRole.SUPER_ADMIN
+    )
+    return _get_template_with_content(
+        session,
+        and_(
+            Template.id == template_id,
+            or_(
+                Template.owner_id == user_id,
+                and_(Template.owner_id == OFFICIAL_ACCOUNT_ID, user_is_super_admin),
+            ),
+            Template.deleted_at.is_(None),
+        ),
+        RowLock.UPDATE if for_update else None,
+    )
+
+
 def get_playable_template(
     session: Session,
     template_id: uuid.UUID,
@@ -79,33 +103,133 @@ def get_playable_template(
     )
 
 
+def get_listed_template_with_content(
+    session: Session, template_id: uuid.UUID, now: datetime, for_share: bool = False
+) -> Template | None:
+    return _get_template_with_content(
+        session,
+        and_(Template.id == template_id, listed_templates_condition(now)),
+        RowLock.SHARE if for_share else None,
+    )
+
+
+@dataclass(frozen=True)
+class LineageAncestor:
+    template_id: uuid.UUID | None
+    name: str | None
+    owner_name: str | None
+    removed_by_moderation: bool
+
+
+def list_lineages(
+    session: Session, template_ids: list[uuid.UUID], now: datetime, max_depth: int | None = None
+) -> dict[uuid.UUID, list[LineageAncestor]]:
+    owner_is_banned: ColumnElement[bool] = _owner_is_banned(now)
+    is_listed: ColumnElement[bool] = _listed_condition(owner_is_banned)
+    statement: Select[uuid.UUID, str, bool, uuid.UUID, str, str, bool, bool] = (
+        select(
+            TemplateAncestor.template_id,
+            TemplateAncestor.ancestor_name,
+            TemplateAncestor.removed_by_moderation,
+            Template.id,
+            Template.name,
+            User.display_name,
+            is_listed,
+            owner_is_banned,
+        )
+        .select_from(TemplateAncestor)
+        .outerjoin(Template, Template.id == TemplateAncestor.ancestor_id)
+        .outerjoin(User, User.id == Template.owner_id)
+        .where(TemplateAncestor.template_id.in_(template_ids))
+        .order_by(TemplateAncestor.template_id, TemplateAncestor.depth)
+    )
+    if max_depth is not None:
+        statement = statement.where(TemplateAncestor.depth <= max_depth)
+    lineages: dict[uuid.UUID, list[LineageAncestor]] = {}
+    for (
+        template_id,
+        copied_name,
+        removed_by_moderation,
+        ancestor_id,
+        current_name,
+        owner_name,
+        listed,
+        banned,
+    ) in session.execute(statement):
+        removed: bool = not listed and removed_by_moderation
+        lineages.setdefault(template_id, []).append(
+            LineageAncestor(
+                template_id=ancestor_id if listed else None,
+                name=None if removed else (current_name if listed else copied_name),
+                owner_name=None if removed or banned else owner_name,
+                removed_by_moderation=removed,
+            )
+        )
+    return lineages
+
+
+def _removed_by_moderation() -> ColumnElement[bool]:
+    return or_(
+        Template.moderation == TemplateModeration.HIDDEN, Template.deletion_reason.is_not(None)
+    )
+
+
+def lock_moderation_of_templates(
+    session: Session, template_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, bool]:
+    if not template_ids:
+        return {}
+    statement: Select[uuid.UUID, bool] = (
+        select(Template.id, _removed_by_moderation())
+        .where(Template.id.in_(template_ids))
+        .with_for_update(read=True)
+    )
+    return {template_id: bool(removed) for template_id, removed in session.execute(statement)}
+
+
+def _mark_ancestors_removed_by_moderation(session: Session, template_id: uuid.UUID) -> None:
+    removed_by_moderation: ColumnElement[bool] = (
+        select(_removed_by_moderation()).where(Template.id == template_id).scalar_subquery()
+    )
+    session.execute(
+        update(TemplateAncestor)
+        .where(TemplateAncestor.ancestor_id == template_id)
+        .values(removed_by_moderation=removed_by_moderation)
+    )
+
+
+def _content_options() -> tuple[LoaderOption, ...]:
+    return (
+        selectinload(Template.tiers),
+        selectinload(Template.tiles),
+        selectinload(Template.tags),
+    )
+
+
 def _get_template_with_content(
     session: Session, condition: ColumnElement[bool], lock: RowLock | None
 ) -> Template | None:
-    statement: Select[Template] = (
-        select(Template)
-        .where(condition)
-        .options(
-            selectinload(Template.tiers),
-            selectinload(Template.tiles),
-            selectinload(Template.tags),
-        )
-    )
+    statement: Select[Template] = select(Template).where(condition).options(*_content_options())
     if lock is not None:
         statement = statement.with_for_update(read=lock == RowLock.SHARE, of=Template)
     return session.scalars(statement).one_or_none()
 
 
-def listed_templates_condition(now: datetime) -> ColumnElement[bool]:
-    owner_is_banned: ColumnElement[bool] = exists().where(
-        AccountBan.user_id == Template.owner_id, is_active(now)
-    )
+def _owner_is_banned(now: datetime) -> ColumnElement[bool]:
+    return exists().where(AccountBan.user_id == Template.owner_id, is_active(now))
+
+
+def _listed_condition(owner_is_banned: ColumnElement[bool]) -> ColumnElement[bool]:
     return and_(
         Template.visibility == TemplateVisibility.PUBLIC,
         Template.moderation == TemplateModeration.NONE,
         Template.deleted_at.is_(None),
         ~owner_is_banned,
     )
+
+
+def listed_templates_condition(now: datetime) -> ColumnElement[bool]:
+    return _listed_condition(_owner_is_banned(now))
 
 
 def _listed_templates_with_owner_name(now: datetime) -> Select[Template, str]:
@@ -186,8 +310,10 @@ def set_template_moderation(
             moderation=moderation,
             moderation_reason=moderation_reason,
             updated_at=Template.updated_at,
+            **({"featured_at": None} if moderation == TemplateModeration.HIDDEN else {}),
         )
     )
+    _mark_ancestors_removed_by_moderation(session, template_id)
 
 
 def mark_template_deleted(
@@ -197,9 +323,13 @@ def mark_template_deleted(
         update(Template)
         .where(Template.id == template_id)
         .values(
-            deleted_at=deleted_at, deletion_reason=deletion_reason, updated_at=Template.updated_at
+            deleted_at=deleted_at,
+            deletion_reason=deletion_reason,
+            featured_at=None,
+            updated_at=Template.updated_at,
         )
     )
+    _mark_ancestors_removed_by_moderation(session, template_id)
 
 
 def mark_template_restored(session: Session, template_id: uuid.UUID) -> None:
@@ -208,10 +338,18 @@ def mark_template_restored(session: Session, template_id: uuid.UUID) -> None:
         .where(Template.id == template_id)
         .values(deleted_at=None, deletion_reason=None, updated_at=Template.updated_at)
     )
+    _mark_ancestors_removed_by_moderation(session, template_id)
 
 
 def delete_template_permanently(session: Session, template_id: uuid.UUID) -> None:
     session.execute(delete(Template).where(Template.id == template_id))
+
+
+def count_templates_created_since(session: Session, owner_id: uuid.UUID, since: datetime) -> int:
+    statement: Select[int] = select(func.count(Template.id)).where(
+        Template.owner_id == owner_id, Template.created_at >= since
+    )
+    return session.scalars(statement).one()
 
 
 def list_templates_deleted_by_moderation(session: Session, owner_id: uuid.UUID) -> list[Template]:
@@ -271,10 +409,21 @@ def list_owned_templates_with_tile_count(
         .group_by(Template.id)
         .order_by(Template.updated_at.desc(), Template.id.desc())
         .limit(limit)
+        .options(selectinload(Template.editing_by))
     )
     if after is not None:
         statement = statement.where(tuple_(Template.updated_at, Template.id) < tuple_(*after))
     return [(template, tile_count) for template, tile_count in session.execute(statement)]
+
+
+def list_all_owned_templates_with_content(session: Session, owner_id: uuid.UUID) -> list[Template]:
+    statement: Select[Template] = (
+        select(Template)
+        .where(Template.owner_id == owner_id)
+        .order_by(Template.created_at, Template.id)
+        .options(*_content_options())
+    )
+    return list(session.scalars(statement).all())
 
 
 def list_tags_of_templates(session: Session, template_ids: list[uuid.UUID]) -> list[TemplateTag]:
@@ -364,6 +513,64 @@ def list_marketplace_templates(
             )
     return [
         (template, owner_name, count) for template, owner_name, count in session.execute(statement)
+    ]
+
+
+def _like_count_of_each_template() -> ColumnElement[int]:
+    return (
+        select(func.count())
+        .where(TemplateLike.template_id == Template.id)
+        .correlate(Template)
+        .scalar_subquery()
+    )
+
+
+def list_featured_templates(
+    session: Session, now: datetime, limit: int
+) -> list[tuple[Template, str, int]]:
+    statement: Select[Template, str, int] = (
+        _listed_templates_with_owner_name(now)
+        .add_columns(_like_count_of_each_template())
+        .where(Template.featured_at.is_not(None))
+        .order_by(Template.featured_at.desc(), Template.id.desc())
+        .limit(limit)
+    )
+    return [
+        (template, owner_name, count) for template, owner_name, count in session.execute(statement)
+    ]
+
+
+@dataclass(frozen=True)
+class FavoritesAfter:
+    favorited_at: datetime
+    id: uuid.UUID
+
+
+def list_favorite_templates(
+    session: Session,
+    now: datetime,
+    user_id: uuid.UUID,
+    after: FavoritesAfter | None,
+    limit: int,
+) -> list[tuple[Template, str, int, datetime]]:
+    statement: Select[Template, str, int, datetime] = (
+        _listed_templates_with_owner_name(now)
+        .add_columns(_like_count_of_each_template(), TemplateFavorite.created_at)
+        .join(
+            TemplateFavorite,
+            and_(TemplateFavorite.template_id == Template.id, TemplateFavorite.user_id == user_id),
+        )
+        .order_by(TemplateFavorite.created_at.desc(), TemplateFavorite.template_id.desc())
+        .limit(limit)
+    )
+    if after is not None:
+        statement = statement.where(
+            tuple_(TemplateFavorite.created_at, TemplateFavorite.template_id)
+            < tuple_(after.favorited_at, after.id)
+        )
+    return [
+        (template, owner_name, like_count, favorited_at)
+        for template, owner_name, like_count, favorited_at in session.execute(statement)
     ]
 
 

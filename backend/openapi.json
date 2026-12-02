@@ -3,7 +3,7 @@
   "info": {
     "title": "TierList API",
     "description": "FastAPI backend of the TierList application",
-    "version": "1.3.0"
+    "version": "1.4.0"
   },
   "paths": {
     "/auth/register": {
@@ -369,6 +369,63 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/auth/me/export": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Export Account Data",
+        "description": "A copy of the personal data of the signed-in account, as a JSON file to download. Two\nexports of the same account are spaced by a delay: before its end, the answer is 429 with the\n`retry_at` date.",
+        "operationId": "export_account_data_auth_me_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountExportResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Data of the account exported too recently",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -870,7 +927,7 @@
           "templates"
         ],
         "summary": "Create Template",
-        "description": "Creates a template with the six default tiers (S to E) and no tile.",
+        "description": "Creates a template with the six default tiers (S to E) and no tile. An account creates a\nlimited number of templates per hour, copies and deleted templates included.",
         "operationId": "create_template_templates_post",
         "security": [
           {
@@ -910,6 +967,16 @@
           },
           "401": {
             "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many templates created in the last hour",
             "content": {
               "application/json": {
                 "schema": {
@@ -1068,7 +1135,7 @@
           "templates"
         ],
         "summary": "Get Template",
-        "description": "A template of the account, with its tiers and its tiles sorted by position. 404 for a deleted\ntemplate or one of another account.",
+        "description": "A template of the account, or an official template for a super admin, with its tiers and its\ntiles sorted by position. 404 for a deleted template or one of another account.",
         "operationId": "get_template_templates__template_id__get",
         "security": [
           {
@@ -1215,6 +1282,16 @@
               }
             }
           },
+          "409": {
+            "description": "Official template edited by another super admin, or edit lease not held",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1277,6 +1354,105 @@
           },
           "404": {
             "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/templates/{template_id}/forks-allowed": {
+      "put": {
+        "tags": [
+          "templates"
+        ],
+        "summary": "Set Template Forks Allowed",
+        "description": "Allows or stops allowing other accounts to copy the template while it is public, by its\nowner (or the super admin holding the edit lease of an official template). Not allowed by\ndefault; the copies already made stay.",
+        "operationId": "set_template_forks_allowed_templates__template_id__forks_allowed_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetForksAllowedRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Official template edited by another super admin, or edit lease not held",
             "content": {
               "application/json": {
                 "schema": {
@@ -1413,7 +1589,7 @@
           "templates"
         ],
         "summary": "Set Template Tags",
-        "description": "Replaces the tags of a template, by its owner: 5 at most, 30 characters at most each, with at\nleast one Latin letter or digit. A tag equal to an earlier one ignoring case and accents is\ndropped; the first one is kept. Its last modification date is updated.",
+        "description": "Replaces the tags of a template: `max_tags` at most (409 past it), 30 characters at most\neach, with at least one Latin letter or digit. A tag equal to an earlier one ignoring case and\naccents is dropped; the first one is kept. Its last modification date is updated.",
         "operationId": "set_template_tags_templates__template_id__tags_put",
         "security": [
           {
@@ -1475,6 +1651,16 @@
           },
           "404": {
             "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Maximum number of tags reached, or official template edited by another super admin",
             "content": {
               "application/json": {
                 "schema": {
@@ -1554,6 +1740,16 @@
           },
           "404": {
             "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Official template edited by another super admin, or edit lease not held",
             "content": {
               "application/json": {
                 "schema": {
@@ -1651,6 +1847,16 @@
               }
             }
           },
+          "409": {
+            "description": "Official template edited by another super admin, or edit lease not held",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Template or tier not found",
             "content": {
@@ -1738,8 +1944,8 @@
               }
             }
           },
-          "404": {
-            "description": "Template or tier not found",
+          "409": {
+            "description": "The last tier of a template cannot be deleted",
             "content": {
               "application/json": {
                 "schema": {
@@ -1748,8 +1954,8 @@
               }
             }
           },
-          "409": {
-            "description": "The last tier of a template cannot be deleted",
+          "404": {
+            "description": "Template or tier not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -1946,6 +2152,16 @@
               }
             }
           },
+          "409": {
+            "description": "Official template edited by another super admin, or edit lease not held",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Template, tile or image not found",
             "content": {
@@ -2033,8 +2249,817 @@
               }
             }
           },
+          "409": {
+            "description": "Official template edited by another super admin, or edit lease not held",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Template or tile not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/moderation/official-templates": {
+      "get": {
+        "tags": [
+          "moderation"
+        ],
+        "summary": "List Official Templates",
+        "description": "The official templates, drafts and published ones, most recently changed first, with the\nsuper admin holding the edit lease of each.",
+        "operationId": "list_official_templates_moderation_official_templates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialTemplateListResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a super admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Create Official Template",
+        "description": "Creates an official template, owned by the site, as a draft with the default tiers. The\nsuper admin who creates it holds its edit lease. Written to the log.",
+        "operationId": "create_official_template_moderation_official_templates_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a super admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/moderation/official-templates/{template_id}/lock": {
+      "post": {
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Lock Official Template",
+        "description": "Takes or renews the edit lease of an official template, for a few minutes: the editor\nrenews it while the page is open. Refused (409, with the `editor` display name) while another\nsuper admin holds it. The template's content is changed through the /templates routes.",
+        "operationId": "lock_official_template_moderation_official_templates__template_id__lock_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialTemplateLeaseResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a super admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Official template edited by another super admin, or edit lease not held",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Unlock Official Template",
+        "description": "Gives back the edit lease of an official template, when the editor leaves the page. Does\nnothing when another super admin holds it.",
+        "operationId": "unlock_official_template_moderation_official_templates__template_id__lock_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a super admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/moderation/official-templates/{template_id}/publish": {
+      "post": {
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Publish Official Template",
+        "description": "Publishes a draft official template: it is listed, playable and liked like any public\ntemplate, signed by TierList. Refused without tiles or while hidden. Written to the log.",
+        "operationId": "publish_official_template_moderation_official_templates__template_id__publish_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a super admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Official template edited by another super admin, without tiles, hidden or not published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/moderation/official-templates/{template_id}/unpublish": {
+      "post": {
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Unpublish Official Template",
+        "description": "Turns a published official template back into a draft, seen by the super admins only; it\nleaves the TierList picks. Games already started go on. Written to the log.",
+        "operationId": "unpublish_official_template_moderation_official_templates__template_id__unpublish_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a super admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Official template edited by another super admin, without tiles, hidden or not published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/moderation/official-templates/{template_id}/feature": {
+      "post": {
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Feature Official Template",
+        "description": "Puts a published official template in the TierList picks, first on the home page and on\nthe public templates. Refused for a draft or while hidden. Written to the log.",
+        "operationId": "feature_official_template_moderation_official_templates__template_id__feature_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a super admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Official template edited by another super admin, without tiles, hidden or not published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/moderation/official-templates/{template_id}/unfeature": {
+      "post": {
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Unfeature Official Template",
+        "description": "Takes an official template out of the TierList picks. Written to the log.",
+        "operationId": "unfeature_official_template_moderation_official_templates__template_id__unfeature_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a super admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Official template edited by another super admin, without tiles, hidden or not published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/moderation/official-templates/{template_id}": {
+      "delete": {
+        "tags": [
+          "moderation"
+        ],
+        "summary": "Delete Official Template",
+        "description": "Deletes an official template like any template: the super admins can restore or erase it\nfrom the deleted templates until the purge. Written to the log.",
+        "operationId": "delete_official_template_moderation_official_templates__template_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a super admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Official template edited by another super admin, without tiles, hidden or not published",
             "content": {
               "application/json": {
                 "schema": {
@@ -2175,6 +3200,38 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketplace/featured": {
+      "get": {
+        "tags": [
+          "marketplace"
+        ],
+        "summary": "List Featured Templates",
+        "description": "The TierList picks, without an account: the featured official templates that are listed,\nmost recently featured first, at most six.",
+        "operationId": "list_featured_templates_marketplace_featured_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeaturedTemplatesResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -2584,6 +3641,607 @@
           },
           "404": {
             "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketplace/favorites": {
+      "get": {
+        "tags": [
+          "marketplace"
+        ],
+        "summary": "List Favorite Templates",
+        "description": "The account's favorites, by pages, most recently added first. Only the templates that are\nlisted are returned; the others stay in the favorites and come back once listed again.\n`cursor` is the `next_cursor` of the previous page.",
+        "operationId": "list_favorite_templates_marketplace_favorites_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 24,
+              "minimum": 1,
+              "default": 24,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketplaceTemplateListResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cursor that cannot be read, or made for another list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketplace/favorite-states": {
+      "get": {
+        "tags": [
+          "marketplace"
+        ],
+        "summary": "List Favorite States",
+        "description": "The account's favorite state of several public templates at once (one page of cards). The\ntemplates that are not listed are left out.",
+        "operationId": "list_favorite_states_marketplace_favorite_states_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "minItems": 1,
+              "maxItems": 24,
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteStatesResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketplace/templates/{template_id}/favorite": {
+      "get": {
+        "tags": [
+          "marketplace"
+        ],
+        "summary": "Get Favorite",
+        "description": "Whether this public template is in the account's favorites.",
+        "operationId": "get_favorite_marketplace_templates__template_id__favorite_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteStateResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "marketplace"
+        ],
+        "summary": "Favorite Template",
+        "description": "Adds a public template of another account to the account's favorites, with a confirmed\nemail address. Adding it again changes nothing.",
+        "operationId": "favorite_template_marketplace_templates__template_id__favorite_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteStateResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Email address not confirmed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The account owns the template",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "marketplace"
+        ],
+        "summary": "Unfavorite Template",
+        "description": "Removes a public template from the account's favorites. Without a favorite, changes\nnothing.",
+        "operationId": "unfavorite_template_marketplace_templates__template_id__favorite_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteStateResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketplace/templates/{template_id}/copy": {
+      "get": {
+        "tags": [
+          "marketplace"
+        ],
+        "summary": "Get Copy State",
+        "description": "Whether the account may copy this public template into its own templates.",
+        "operationId": "get_copy_state_marketplace_templates__template_id__copy_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopyStateResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "marketplace"
+        ],
+        "summary": "Copy Template",
+        "description": "Copies a public template of another account whose owner allows copies into a new private\ntemplate of the account, with its tiers, tiles and tags. The copy keeps the templates it comes\nfrom. A template with more tiles or tags than a template of the account can have cannot be\ncopied. A copy counts in the templates the account may create per hour.",
+        "operationId": "copy_template_marketplace_templates__template_id__copy_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Template not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The account owns the template, its owner does not allow copies, or it has more tiles or tags than a copy can keep",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many templates created in the last hour",
             "content": {
               "application/json": {
                 "schema": {
@@ -6712,7 +8370,7 @@
             }
           },
           "409": {
-            "description": "Super admin",
+            "description": "Super admin or official account",
             "content": {
               "application/json": {
                 "schema": {
@@ -7058,6 +8716,89 @@
         "title": "AccountBanResponse",
         "description": "The active ban of an account."
       },
+      "AccountExportResponse": {
+        "properties": {
+          "exported_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Exported At"
+          },
+          "account": {
+            "$ref": "#/components/schemas/ExportedAccount"
+          },
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedTemplate"
+            },
+            "type": "array",
+            "title": "Templates"
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRoom"
+            },
+            "type": "array",
+            "title": "Rooms"
+          },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedGame"
+            },
+            "type": "array",
+            "title": "Games"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedImage"
+            },
+            "type": "array",
+            "title": "Images"
+          },
+          "likes": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedTemplateReference"
+            },
+            "type": "array",
+            "title": "Likes"
+          },
+          "favorites": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedTemplateReference"
+            },
+            "type": "array",
+            "title": "Favorites"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedReport"
+            },
+            "type": "array",
+            "title": "Reports"
+          },
+          "bans": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedBan"
+            },
+            "type": "array",
+            "title": "Bans"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exported_at",
+          "account",
+          "templates",
+          "rooms",
+          "games",
+          "images",
+          "likes",
+          "favorites",
+          "reports",
+          "bans"
+        ],
+        "title": "AccountExportResponse",
+        "description": "A copy of the personal data of the account (right of access and portability). It never\ncontains a password, a token, nor the email of another account."
+      },
       "AccountPastBanResponse": {
         "properties": {
           "created_at": {
@@ -7323,6 +9064,20 @@
         ],
         "title": "ClientConfigResponse",
         "description": "Public settings read by the frontend at startup.\n\nThe same frontend build serves every environment."
+      },
+      "CopyStateResponse": {
+        "properties": {
+          "can_copy": {
+            "type": "boolean",
+            "title": "Can Copy"
+          }
+        },
+        "type": "object",
+        "required": [
+          "can_copy"
+        ],
+        "title": "CopyStateResponse",
+        "description": "Whether the account may copy the public template: false for its owner, when copies are\nnot allowed, or when it has more tiles or tags than a copy can keep."
       },
       "CreateReportRequest": {
         "properties": {
@@ -7755,6 +9510,595 @@
           "code"
         ],
         "title": "ErrorResponse"
+      },
+      "ExportedAccount": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "has_password": {
+            "type": "boolean",
+            "title": "Has Password"
+          },
+          "email_verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Verified At"
+          },
+          "google_emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Google Emails"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "role",
+          "has_password",
+          "email_verified_at",
+          "google_emails",
+          "created_at"
+        ],
+        "title": "ExportedAccount",
+        "description": "The account itself; `google_emails` are the emails of the linked Google identities."
+      },
+      "ExportedBan": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "lifted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifted At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "created_at",
+          "ends_at",
+          "lifted_at"
+        ],
+        "title": "ExportedBan",
+        "description": "A ban of the account; `ends_at` is null for a permanent ban, `lifted_at` is set when a super\nadmin lifted it."
+      },
+      "ExportedGame": {
+        "properties": {
+          "template_name": {
+            "type": "string",
+            "title": "Template Name"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "results_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Results Url"
+          },
+          "placements": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedPlacement"
+            },
+            "type": "array",
+            "title": "Placements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_name",
+          "started_at",
+          "closed_at",
+          "results_url",
+          "placements"
+        ],
+        "title": "ExportedGame",
+        "description": "A closed game the account played or hosted; `results_url` is null when moderation hid the\nresults, `placements` is empty when the host did not play."
+      },
+      "ExportedImage": {
+        "properties": {
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ImageStatus"
+          },
+          "moderation_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moderation Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "status",
+          "moderation_reason",
+          "created_at"
+        ],
+        "title": "ExportedImage",
+        "description": "An image uploaded by the account; `url` is null when moderation hid or deleted it, and\n`moderation_reason` says why."
+      },
+      "ExportedPlacement": {
+        "properties": {
+          "item_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Text"
+          },
+          "item_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Image Url"
+          },
+          "tier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tier Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_text",
+          "item_image_url",
+          "tier_name"
+        ],
+        "title": "ExportedPlacement",
+        "description": "Where the account placed an item at the end of a game; `tier_name` is null when the item\nwas left out."
+      },
+      "ExportedReport": {
+        "properties": {
+          "target_type": {
+            "$ref": "#/components/schemas/ModerationTargetType"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Id"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ReportReason"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReportStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_type",
+          "target_id",
+          "reason",
+          "details",
+          "status",
+          "created_at",
+          "closed_at"
+        ],
+        "title": "ExportedReport",
+        "description": "A report sent by the account; `target_id` is the id of the reported content."
+      },
+      "ExportedRoom": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RoomStatus"
+          },
+          "is_host": {
+            "type": "boolean",
+            "title": "Is Host"
+          },
+          "template_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Name"
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Joined At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "url",
+          "status",
+          "is_host",
+          "template_name",
+          "joined_at"
+        ],
+        "title": "ExportedRoom",
+        "description": "A room where the account has a seat; `is_host` is true when the account is its host."
+      },
+      "ExportedTemplate": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/TemplateVisibility"
+          },
+          "moderation": {
+            "$ref": "#/components/schemas/TemplateModeration"
+          },
+          "moderation_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moderation Reason"
+          },
+          "forks_allowed": {
+            "type": "boolean",
+            "title": "Forks Allowed"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedTier"
+            },
+            "type": "array",
+            "title": "Tiers"
+          },
+          "tiles": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedTile"
+            },
+            "type": "array",
+            "title": "Tiles"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
+          },
+          "deletion_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deletion Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "visibility",
+          "moderation",
+          "moderation_reason",
+          "forks_allowed",
+          "tags",
+          "tiers",
+          "tiles",
+          "created_at",
+          "updated_at",
+          "deleted_at",
+          "deletion_reason"
+        ],
+        "title": "ExportedTemplate",
+        "description": "A template of the account, deleted ones included until they are purged (`deleted_at`)."
+      },
+      "ExportedTemplateReference": {
+        "properties": {
+          "template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Template Id"
+          },
+          "template_name": {
+            "type": "string",
+            "title": "Template Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_id",
+          "template_name",
+          "created_at"
+        ],
+        "title": "ExportedTemplateReference",
+        "description": "A template of another account that the account liked or added to its favorites."
+      },
+      "ExportedTier": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "color"
+        ],
+        "title": "ExportedTier",
+        "description": "A tier of a template."
+      },
+      "ExportedTile": {
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "image_url"
+        ],
+        "title": "ExportedTile",
+        "description": "A tile of a template; `image_url` is null without an image or when moderation removed it."
+      },
+      "FavoriteStateResponse": {
+        "properties": {
+          "favorited": {
+            "type": "boolean",
+            "title": "Favorited"
+          },
+          "can_favorite": {
+            "type": "boolean",
+            "title": "Can Favorite"
+          }
+        },
+        "type": "object",
+        "required": [
+          "favorited",
+          "can_favorite"
+        ],
+        "title": "FavoriteStateResponse",
+        "description": "Whether the public template is in the account's favorites, and whether the account may add\nit (false for its owner)."
+      },
+      "FavoriteStatesResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateFavoriteStateResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "FavoriteStatesResponse",
+        "description": "The favorite states of the requested templates that are listed, in the requested order; the\nothers are left out."
+      },
+      "FeaturedTemplatesResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceTemplateResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "FeaturedTemplatesResponse",
+        "description": "The TierList picks: the featured official templates that are listed, most recently featured\nfirst."
       },
       "FieldError": {
         "properties": {
@@ -8343,6 +10687,57 @@
         "title": "LikeStatesResponse",
         "description": "The like states of the requested templates that are listed, in the requested order; the\nothers are left out."
       },
+      "LineageAncestorResponse": {
+        "properties": {
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Name"
+          },
+          "removed_by_moderation": {
+            "type": "boolean",
+            "title": "Removed By Moderation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_id",
+          "name",
+          "owner_name",
+          "removed_by_moderation"
+        ],
+        "title": "LineageAncestorResponse",
+        "description": "A template a copy comes from. `template_id` is set only while that template is listed,\nso it can be linked; `name` is its current name then, and the name it had when it was copied\notherwise, from its parent up to the original; a long chain keeps only its nearest ancestors\nand the original. `removed_by_moderation` is true while moderation hides or deletes that\ntemplate, and stays true after its erasure: `name` and `owner_name` are then null. `owner_name`\nis also null once the template is erased or its owner's account deleted, and while its owner\nis banned."
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -8434,6 +10829,10 @@
             "type": "string",
             "title": "Owner Name"
           },
+          "featured": {
+            "type": "boolean",
+            "title": "Featured"
+          },
           "tags": {
             "items": {
               "type": "string"
@@ -8470,6 +10869,16 @@
             },
             "type": "array",
             "title": "Tier Colors"
+          },
+          "copied_from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineageAncestorResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -8477,15 +10886,17 @@
           "id",
           "name",
           "owner_name",
+          "featured",
           "tags",
           "tile_count",
           "like_count",
           "preview_image_url",
           "preview_image_removed",
-          "tier_colors"
+          "tier_colors",
+          "copied_from"
         ],
         "title": "MarketplaceTemplateResponse",
-        "description": "A card of the marketplace. The preview is the image of the first tile:\n`preview_image_removed` is true when moderation removed it, and both are empty when the first\ntile has no image. `tier_colors` are the colors of the tiers, top to bottom."
+        "description": "A card of the marketplace. The preview is the image of the first tile:\n`preview_image_removed` is true when moderation removed it, and both are empty when the first\ntile has no image. `tier_colors` are the colors of the tiers, top to bottom. `featured` is true\nfor an official template in the TierList picks. `copied_from` is the template it was copied\nfrom, null when it is not a copy."
       },
       "ModerationActionKind": {
         "type": "string",
@@ -8497,7 +10908,13 @@
           "ban",
           "lift_ban",
           "restore",
-          "purge"
+          "purge",
+          "create",
+          "edit",
+          "publish",
+          "unpublish",
+          "feature",
+          "unfeature"
         ],
         "title": "ModerationActionKind",
         "description": "Action d'un super admin, écrite au journal de modération (US-1.9)."
@@ -8553,7 +10970,14 @@
             "title": "Target Label"
           },
           "reason": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Reason"
           }
         },
@@ -8570,7 +10994,7 @@
           "reason"
         ],
         "title": "ModerationActionResponse",
-        "description": "An entry of the moderation log (US-1.9)."
+        "description": "An entry of the moderation log (US-1.9). `reason` is null for the editorial actions on the\nofficial templates."
       },
       "ModerationLogResponse": {
         "properties": {
@@ -8621,6 +11045,95 @@
         ],
         "title": "ModerationTargetType",
         "description": "Ce sur quoi porte une action de modération : les contenus signalables (US-1.2) et le\ncompte."
+      },
+      "OfficialTemplateLeaseResponse": {
+        "properties": {
+          "editing_by_name": {
+            "type": "string",
+            "title": "Editing By Name"
+          },
+          "editing_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Editing Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "editing_by_name",
+          "editing_until"
+        ],
+        "title": "OfficialTemplateLeaseResponse",
+        "description": "The edit lease of an official template, held by the caller until `editing_until`."
+      },
+      "OfficialTemplateListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OfficialTemplateSummaryResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "OfficialTemplateListResponse",
+        "description": "The official templates, most recently changed first."
+      },
+      "OfficialTemplateSummaryResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "tile_count": {
+            "type": "integer",
+            "title": "Tile Count"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/TemplateVisibility"
+          },
+          "featured": {
+            "type": "boolean",
+            "title": "Featured"
+          },
+          "editing_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editing By Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "tile_count",
+          "updated_at",
+          "visibility",
+          "featured",
+          "editing_by_name"
+        ],
+        "title": "OfficialTemplateSummaryResponse",
+        "description": "An official template in the list of the moderation area: draft (`private`) or published\n(`public`), in the TierList picks or not, and the super admin editing it, if any."
       },
       "OpenReportCountResponse": {
         "properties": {
@@ -8803,6 +11316,10 @@
             "type": "string",
             "title": "Owner Name"
           },
+          "featured": {
+            "type": "boolean",
+            "title": "Featured"
+          },
           "tags": {
             "items": {
               "type": "string"
@@ -8827,6 +11344,17 @@
             },
             "type": "array",
             "title": "Tiles"
+          },
+          "copy_allowed": {
+            "type": "boolean",
+            "title": "Copy Allowed"
+          },
+          "lineage": {
+            "items": {
+              "$ref": "#/components/schemas/LineageAncestorResponse"
+            },
+            "type": "array",
+            "title": "Lineage"
           }
         },
         "type": "object",
@@ -8834,13 +11362,16 @@
           "id",
           "name",
           "owner_name",
+          "featured",
           "tags",
           "like_count",
           "tiers",
-          "tiles"
+          "tiles",
+          "copy_allowed",
+          "lineage"
         ],
         "title": "PublicTemplateResponse",
-        "description": "A public template as everyone sees it: its name, its owner's display name, its tags, its\nnumber of likes, its tiers and its tiles in their order."
+        "description": "A public template as everyone sees it: its name, its owner's display name, its tags, its\nnumber of likes, its tiers and its tiles in their order. `featured` is true for an official\ntemplate in the TierList picks. `copy_allowed` is true when its owner allows copies and it\nfits the limits of a copy. `lineage` lists the templates it was copied from, from its parent\nup to the original, empty for a template that is not a copy."
       },
       "PublicTileResponse": {
         "properties": {
@@ -9214,6 +11745,15 @@
         ],
         "title": "ReportResponse",
         "description": "The saved report. It tells nothing about its author."
+      },
+      "ReportStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "dismissed",
+          "actioned"
+        ],
+        "title": "ReportStatus"
       },
       "ReportTargetKind": {
         "type": "string",
@@ -9720,6 +12260,20 @@
         "title": "RoomTemplateResponse",
         "description": "Template of the room; `hidden` is true when moderation hid it and the room admin owns it: no\nnew game can start then. For a template of another account, the reason is never given."
       },
+      "SetForksAllowedRequest": {
+        "properties": {
+          "forks_allowed": {
+            "type": "boolean",
+            "title": "Forks Allowed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "forks_allowed"
+        ],
+        "title": "SetForksAllowedRequest",
+        "description": "Whether other accounts may copy the template while it is public."
+      },
       "SetTemplateTagsRequest": {
         "properties": {
           "tags": {
@@ -9729,7 +12283,7 @@
               "minLength": 1
             },
             "type": "array",
-            "maxItems": 5,
+            "maxItems": 20,
             "title": "Tags"
           }
         },
@@ -9772,6 +12326,31 @@
         ],
         "title": "SuperAdminResponse",
         "description": "A super admin, to filter the log by author."
+      },
+      "TemplateFavoriteStateResponse": {
+        "properties": {
+          "favorited": {
+            "type": "boolean",
+            "title": "Favorited"
+          },
+          "can_favorite": {
+            "type": "boolean",
+            "title": "Can Favorite"
+          },
+          "template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Template Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "favorited",
+          "can_favorite",
+          "template_id"
+        ],
+        "title": "TemplateFavoriteStateResponse",
+        "description": "The favorite state of one public template, for the marketplace cards."
       },
       "TemplateLikeStateResponse": {
         "properties": {
@@ -9887,6 +12466,10 @@
             "type": "integer",
             "title": "Max Tiles"
           },
+          "max_tags": {
+            "type": "integer",
+            "title": "Max Tags"
+          },
           "moderation": {
             "$ref": "#/components/schemas/TemplateModeration"
           },
@@ -9915,6 +12498,56 @@
               }
             ],
             "title": "First Made Public At"
+          },
+          "official": {
+            "type": "boolean",
+            "title": "Official"
+          },
+          "featured": {
+            "type": "boolean",
+            "title": "Featured"
+          },
+          "editing_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editing By Name"
+          },
+          "editing_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editing Until"
+          },
+          "forks_allowed": {
+            "type": "boolean",
+            "title": "Forks Allowed"
+          },
+          "copied_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copied From"
+          },
+          "copied_from_removed_by_moderation": {
+            "type": "boolean",
+            "title": "Copied From Removed By Moderation"
           }
         },
         "type": "object",
@@ -9927,13 +12560,21 @@
           "tiers",
           "tiles",
           "max_tiles",
+          "max_tags",
           "moderation",
           "moderation_reason",
           "visibility",
-          "first_made_public_at"
+          "first_made_public_at",
+          "official",
+          "featured",
+          "editing_by_name",
+          "editing_until",
+          "forks_allowed",
+          "copied_from",
+          "copied_from_removed_by_moderation"
         ],
         "title": "TemplateResponse",
-        "description": "A template with its tiers and its tiles sorted by position, and its tags in their order.\n`max_tiles` is the maximum number of tiles; `first_made_public_at` is kept when the template\ngoes back to private."
+        "description": "A template with its tiers and its tiles sorted by position, and its tags in their order.\n`max_tiles` and `max_tags` are the maximum numbers of tiles and tags; `first_made_public_at` is\nkept when the template goes back to private. `official` is true for a template owned by the\nsite, edited by the super admins: `featured` is then true when it is in the TierList picks, and\n`editing_by_name` and `editing_until` name the super admin holding its edit lease, until when\n(both null when nobody holds it). `forks_allowed` is true when other accounts may copy it\nwhile it is public. `copied_from` is the name, when copied, of the template it was copied\nfrom, null when it is not a copy. `copied_from_removed_by_moderation` is true while moderation\nhides or deletes that template, and after its erasure: `copied_from` is then null."
       },
       "TemplateSummaryResponse": {
         "properties": {
@@ -10148,7 +12789,7 @@
           "position"
         ],
         "title": "TileResponse",
-        "description": "A tile of the template, in the template's order. `image_removed` is true when moderation hid\nor deleted the image: `image_url` is then null. `image_status` and `image_moderation_reason` are\nonly shown to the owner."
+        "description": "A tile of the template, in the template's order. `image_removed` is true when moderation hid\nor deleted the image: `image_url` is then null. `image_status` is only shown to the owner, and\n`image_moderation_reason` only when the image is theirs, not one a copy took from another\naccount."
       },
       "TokenResponse": {
         "properties": {

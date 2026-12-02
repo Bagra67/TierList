@@ -71,6 +71,7 @@ export const en: Translation = {
     home: 'Home',
     templates: 'My templates',
     marketplace: 'Public templates',
+    favorites: 'My favorites',
     history: 'History',
     moderation: 'Moderation',
     openReports_one: '{{count}} reported content',
@@ -110,11 +111,13 @@ export const en: Translation = {
       games: 'Games: the rooms you join, your placements and the results of the games.',
       likes:
         'Likes: the public templates you like. Only the number of likes of a template is shown: nobody sees who liked it. They are deleted with your account.',
+      favorites:
+        'Favorites: the public templates you keep to find them again. Only you see them. They are deleted with your account.',
       reports:
         'Reports: in the app, the account of the person who reports or, without an account, the hash of their report cookie, the content, the reason and the details. By email, their address and what their message contains.',
       bans: 'Bans: when a super admin bans an account, the end date if there is one, the reason and the super admin who decided it.',
       moderation:
-        'Moderation log: for each moderation decision, the super admin who took it, the content or account concerned (with its name at the time of the decision), the reason and the date.',
+        'Moderation log: for each moderation decision, and each action on the site’s official templates, the super admin who took it, the content or account concerned (with its name at the time of the decision), the reason if there is one and the date.',
       technical:
         'Technical data: the cookies and local storage described below, technical logs (internal identifiers, never your passwords) and, when an error occurs, an error report (the page, the browser, the TierList version and the technical details of the error, without your IP address, your cookies or what you typed).',
     },
@@ -153,11 +156,11 @@ export const en: Translation = {
       results:
         'The results link of a finished game can be opened by anyone who has it, without an account.',
       publicTemplates:
-        'A template you make public can be seen by anyone, even without an account: its name, tags, tiers, items (texts and images), your display name and its number of likes. Anyone signed in can also create a room with it: the games played keep a copy of it (name, tiers, items), shown in the history of their players and on their results link, even if the template becomes private again or is deleted. It can also appear in search engines and in link previews; if it becomes private again or is deleted, it can stay there for a while, until these services update their copy.',
+        'A template you make public can be seen by anyone, even without an account: its name, tags, tiers, items (texts and images), your display name and its number of likes. Anyone signed in can also create a room with it: the games played keep a copy of it (name, tiers, items), shown in the history of their players and on their results link, even if the template becomes private again or is deleted. It can also appear in search engines and in link previews; if it becomes private again or is deleted, it can stay there for a while, until these services update their copy. If you allow copies, each copy shows the name of your template and your display name, even if your template becomes private again; once it is deleted and erased, only its name stays. If moderation hides or deletes your template, the copies show neither its name nor your display name, even after it is erased.',
       moderation:
-        'Only the super admins (the founders of TierList) see the moderation log and, to moderate them, the uploaded images with the name of their author, as well as the accounts: the display name, the email address, the creation date, whether the address is confirmed, and the templates, even private ones, with their tiles. They also see the deleted templates until they are erased, and can restore one or erase it earlier. The owner of a template or an image that the moderation hid or deleted sees the decision and its reason, in their templates, and a banned person sees the reason for the ban when trying to sign in. Only the super admins see the reports: the reported person never knows who reported them. After a report, a super admin can hide a game and its results link, hide or delete a public template, or replace a nickname by a neutral code.',
+        'Only the super admins (the founders of TierList) see the moderation log and, to moderate them, the uploaded images with the name of their author, as well as the accounts: the display name, the email address, the creation date, whether the address is confirmed, and the templates, even private ones, with their tiles. They also see the deleted templates until they are erased, and can restore one or erase it earlier. The owner of a template or an image that the moderation hid or deleted sees the decision and its reason, in their templates; in a copy, an image taken from another account only shows whether it was hidden or deleted, never the reason. A banned person sees the reason for the ban when trying to sign in. Only the super admins see the reports: the reported person never knows who reported them. After a report, a super admin can hide a game and its results link, hide or delete a public template, or replace a nickname by a neutral code.',
       deletedAccount:
-        "After your account is deleted, finished games keep your display name and a copy of the template played, so that the other players' results stay complete. The moderation log also keeps your name as it was at the time of a decision, until the end of its retention period. You can ask by email for your display name to be erased.",
+        "After your account is deleted, finished games keep your display name and a copy of the template played, so that the other players' results stay complete. The moderation log also keeps your name as it was at the time of a decision, until the end of its retention period. The copies other users made of your templates keep their content (texts and images) and the name of the original template, without your display name, unless moderation removed that template. You can ask by email for your display name to be erased.",
     },
     processors: {
       title: 'Service providers',
@@ -193,6 +196,8 @@ export const en: Translation = {
       title: 'Your rights',
       body: 'You can access your data, correct it, erase it, restrict its processing, object to this processing and ask for its portability.',
       delete: 'You can delete your account at any time from the settings panel.',
+      export:
+        'You can download a copy of your data as a JSON file from the settings panel: account, templates, rooms, games, images, likes, favorites, reports sent and bans.',
       request:
         'For any other request, write to {{email}}: you will get an answer within one month.',
       cnil: 'You can also lodge a complaint with the CNIL, the French data protection authority:',
@@ -238,7 +243,7 @@ export const en: Translation = {
     content: {
       title: 'Your content',
       rights:
-        'You keep your rights on the templates, texts and images you create or upload. You allow TierList to host them and show them to the participants of your rooms and to the people who have the results link, for as long as the service needs.',
+        'You keep your rights on the templates, texts and images you create or upload. You allow TierList to host them and show them to the participants of your rooms and to the people who have the results link, for as long as the service needs. If you allow copies of a public template, you also allow the other users to copy it (texts and images) into their own templates, change it, play with it, publish it and let others copy it in turn; these copies stay if you stop allowing copies, delete the template or delete your account.',
       forbidden: 'Only publish content you have the right to share. Forbidden:',
       illegal: 'illegal content;',
       hateful: 'hateful, violent or harassing content;',
@@ -315,6 +320,7 @@ export const en: Translation = {
   },
   moderation: {
     nav: {
+      officialTemplates: 'Official templates',
       label: 'Moderation area',
       reports: 'Reports',
       uploads: 'Recent uploads',
@@ -341,6 +347,7 @@ export const en: Translation = {
       },
       at: '{{date, datetime(dateStyle: medium; timeStyle: short)}}',
       targetCell: '{{type}} "{{label}}"',
+      noReason: '—',
       more: 'See more',
     },
     actions: {
@@ -352,6 +359,12 @@ export const en: Translation = {
       lift_ban: 'Lift the ban',
       restore: 'Restore',
       purge: 'Delete permanently',
+      create: 'Create',
+      edit: 'Edit',
+      publish: 'Publish',
+      unpublish: 'Back to draft',
+      feature: 'Feature',
+      unfeature: 'Remove from the picks',
     },
     targets: {
       template: 'Template',
@@ -740,6 +753,13 @@ export const en: Translation = {
       resending: 'Sending…',
       resent: 'Email sent. Check your spam folder (at most one email per minute).',
     },
+    export: {
+      download: 'Download my data',
+      downloading: 'Preparing the file…',
+      hint: 'A JSON file with all the data of your account: templates, rooms, games, images, likes, favorites and reports.',
+      downloaded: 'Data downloaded.',
+      filename: 'tierlist-data-{{date}}.json',
+    },
     delete: {
       open: 'Delete my account',
       title: 'Delete my account',
@@ -752,6 +772,14 @@ export const en: Translation = {
     },
   },
   templates: {
+    copiedFrom: 'Copied from “{{name}}”',
+    copiedFromRemoved: 'Copied from a template removed by moderation',
+    forks: {
+      label: 'Allow copies of this template',
+      allowed:
+        'Other players can copy it into their templates while it is public. Each copy credits you.',
+      notAllowed: 'Nobody can copy it. The copies already made stay.',
+    },
     title: 'My templates',
     more: 'See more',
     hidden: {
@@ -880,7 +908,56 @@ export const en: Translation = {
       },
     },
   },
+  officialTemplates: {
+    title: 'Official templates',
+    intro:
+      'The site’s templates, signed “TierList”. Every super admin can edit them, one at a time. A draft is only visible in this area.',
+    empty: 'No official template yet.',
+    tileCount_one: '{{count}} item',
+    tileCount_other: '{{count}} items',
+    updatedAt: 'changed on {{date, datetime(dateStyle: medium)}}',
+    editing: '{{editor}} is editing this template',
+    featuredBadge: 'TierList pick',
+    state: {
+      draft: 'Draft',
+      published: 'Published',
+    },
+    create: {
+      open: 'New official template',
+      title: 'New official template',
+    },
+    editor: {
+      back: 'Official templates',
+      lockedBy: '{{editor}} is editing this template right now.',
+      lockedByAnother: 'Another super admin is editing this template right now.',
+      readOnly: 'You see it read-only; the page unlocks by itself once the editor is free.',
+    },
+    status: {
+      title: 'Publishing',
+      draftDescription: 'Visible to the super admins only.',
+      publishedDescription: 'Visible to everyone in the public templates.',
+      publish: 'Publish',
+      unpublish: 'Back to draft',
+      feature: 'Feature in the TierList picks',
+      featureHelp:
+        'It comes first on the home page and in the TierList picks row of the public templates.',
+      featureNeedsPublishing: 'Publish the template first.',
+    },
+    delete: {
+      open: 'Delete the template',
+      title: 'Delete “{{name}}”?',
+      warning:
+        'It leaves the public templates. It stays in Deleted templates until it is erased, and a super admin can restore it.',
+      cancel: 'Cancel',
+      submit: 'Delete',
+      submitting: 'Deleting…',
+    },
+  },
   marketplace: {
+    picks: {
+      title: 'TierList picks',
+      intro: "Ready-to-play templates, made by the site's team.",
+    },
     title: 'Public templates',
     intro: 'Find a tier list to play with your friends, or an idea to make your own.',
     search: {
@@ -897,6 +974,7 @@ export const en: Translation = {
     },
     card: {
       like: 'Like “{{name}}” · {{count}}',
+      favorite: 'Favorite “{{name}}”',
       byline_one: 'by {{owner}} · {{count}} item',
       byline_other: 'by {{owner}} · {{count}} items',
     },
@@ -926,6 +1004,31 @@ export const en: Translation = {
       count_other: '{{count}} likes',
       signIn: 'Sign in to like',
     },
+    favorite: {
+      button: 'Favorite',
+      signIn: 'Sign in to add to favorites',
+    },
+    copy: {
+      button: 'Copy to my templates',
+      submitting: 'Copying…',
+      hint: 'Your copy is private and shows which template it comes from.',
+      signIn: 'Sign in to copy',
+    },
+  },
+  lineage: {
+    copiedFrom: 'copied from <name>“{{name}}”</name> by {{owner}}',
+    copiedFromWithoutOwner: 'copied from <name>“{{name}}”</name>',
+    itselfCopiedFrom: ', itself copied from <name>“{{name}}”</name> by {{owner}}',
+    itselfCopiedFromWithoutOwner: ', itself copied from <name>“{{name}}”</name>',
+    copiedFromRemoved: 'copied from a template removed by moderation',
+    itselfCopiedFromRemoved: ', itself copied from a template removed by moderation',
+  },
+  favorites: {
+    title: 'My favorites',
+    intro: 'The public templates you keep, most recently added first.',
+    empty: 'No favorites yet. Add public templates to your favorites to find them here.',
+    emptyAction: 'Browse public templates',
+    more: 'See more',
   },
   report: {
     open: 'Report',
@@ -1221,6 +1324,8 @@ export const en: Translation = {
       reauthentication_required: 'Sign in again with Google to confirm the deletion',
       invalid_token: 'This link is invalid or has expired.',
       email_not_verified: 'Confirm your email address first.',
+      account_export_too_soon:
+        'Your data was just downloaded. You can download it again at {{retry_at, datetime(timeStyle: short)}}.',
       template_not_found: 'This template could not be found.',
       template_has_no_tiles: 'Add at least one tile to this template to play with it.',
       template_hidden: 'This template is hidden by the moderation: no game can start with it.',
@@ -1256,9 +1361,20 @@ export const en: Translation = {
       last_tier: 'A template keeps at least one tier.',
       tile_not_found: 'This tile could not be found.',
       tile_limit_reached: 'A template has at most {{max_tiles}} tiles.',
+      tag_limit_reached: 'A template has at most {{max_tags}} tags.',
+      official_template_locked:
+        'Another super admin is editing this template, or your editing access expired. Reload the page.',
+      template_not_published: 'Publish the template before featuring it.',
       tile_empty: 'A tile needs a text or an image.',
       invalid_tag: 'A tag needs at least one letter or digit (Latin alphabet).',
       cannot_like_own_template: 'You cannot like your own template.',
+      cannot_favorite_own_template: 'You cannot add your own template to your favorites.',
+      cannot_copy_own_template: 'This template is already in your templates.',
+      copy_not_allowed: 'The owner of this template does not allow copies.',
+      template_too_large_to_copy:
+        'This template is too large to copy: a copy keeps at most {{max_tiles}} items and {{max_tags}} tags.',
+      template_creation_limit_reached:
+        'You created {{max_templates}} templates in the last hour: try again a little later.',
       invalid_cursor: 'This page of the list is no longer valid. Reload the list.',
       image_unsupported_format: 'This file is not a JPEG, PNG or WebP image.',
       image_too_large: 'The image is too heavy: {{max_bytes, megabytes}} at most.',

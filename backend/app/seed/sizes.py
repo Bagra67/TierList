@@ -21,10 +21,13 @@ class SeedSize:
     rooms_with_bans: int
     rooms_on_public_templates_of_others: int
     max_likes_per_public_template: int
+    max_favorites_per_public_template: int
     moderation_actions: int
     hidden_images: int
     deleted_images: int
     public_templates: int
+    official_templates: int
+    chained_copies: int
     hidden_templates: int
     templates_deleted_by_moderation: int
     temporarily_banned_accounts: int
@@ -56,10 +59,13 @@ FULL_SIZE: SeedSize = SeedSize(
     rooms_with_bans=3,
     rooms_on_public_templates_of_others=2,
     max_likes_per_public_template=12,
+    max_favorites_per_public_template=6,
     moderation_actions=180,
     hidden_images=3,
     deleted_images=1,
     public_templates=6,
+    official_templates=3,
+    chained_copies=3,
     hidden_templates=2,
     templates_deleted_by_moderation=2,
     temporarily_banned_accounts=1,
@@ -91,10 +97,13 @@ SMALL_SIZE: SeedSize = SeedSize(
     rooms_with_bans=1,
     rooms_on_public_templates_of_others=1,
     max_likes_per_public_template=5,
+    max_favorites_per_public_template=3,
     moderation_actions=60,
     hidden_images=1,
     deleted_images=1,
     public_templates=2,
+    official_templates=3,
+    chained_copies=3,
     hidden_templates=1,
     templates_deleted_by_moderation=1,
     temporarily_banned_accounts=1,

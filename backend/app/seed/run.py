@@ -16,6 +16,8 @@ from app.models.template import Template
 from app.models.user import User
 from app.seed.accounts import SeedAccounts, create_accounts
 from app.seed.cleanup import SeedCleanup, delete_seed_data
+from app.seed.copies import SeedCopies, copy_public_templates
+from app.seed.favorites import favorite_public_templates
 from app.seed.games import SeedGames, create_closed_games
 from app.seed.likes import like_public_templates
 from app.seed.moderation import (
@@ -25,6 +27,7 @@ from app.seed.moderation import (
     moderate_templates,
 )
 from app.seed.no_op import NoOpRoomEventPublisher
+from app.seed.official_templates import create_official_templates
 from app.seed.reports import SeedReports, create_reports
 from app.seed.rooms import (
     SeedRooms,
@@ -40,6 +43,7 @@ logger = logging.getLogger(__name__)
 
 SEED_RANDOM_SEED = 2026
 LIKES_RANDOM_SEED = 276
+FAVORITES_RANDOM_SEED = 278
 
 
 @contextmanager
@@ -119,6 +123,9 @@ def run_seed(
             templates_to_hide, templates, size.public_templates
         )
         publish_templates(session, settings, published)
+        official_log_entries: int = create_official_templates(
+            session, settings, accounts.super_admins, size.official_templates
+        )
         like_public_templates(
             session,
             player_ids,
@@ -126,17 +133,30 @@ def run_seed(
             size.max_likes_per_public_template,
             random.Random(LIKES_RANDOM_SEED),
         )
+        favorite_public_templates(
+            session,
+            player_ids,
+            published,
+            size.max_favorites_per_public_template,
+            random.Random(FAVORITES_RANDOM_SEED),
+        )
+        public_templates_not_hidden: list[Template] = _public_templates_not_hidden(
+            templates, published, templates_to_hide
+        )
         rooms_on_public_templates: list[Room] = create_rooms_on_public_templates_of_others(
             rooms,
             accounts.players,
-            _public_templates_not_hidden(templates, published, templates_to_hide),
+            public_templates_not_hidden,
             size.rooms_on_public_templates_of_others,
+        )
+        copies: SeedCopies = copy_public_templates(
+            session, settings, public_templates_not_hidden, accounts.players, size.chained_copies
         )
         moderated_templates: int = moderate_templates(
             session,
             settings,
             accounts.super_admins,
-            templates_to_hide,
+            [*templates_to_hide, *copies.to_hide],
             [template.id for template in templates.empty[: size.templates_deleted_by_moderation]],
             rng,
         )
@@ -162,7 +182,11 @@ def run_seed(
         + len(accounts.players)
         + len(accounts.unverified)
         + len(accounts.google),
-        templates=len(templates.playable) + len(templates.empty) + len(templates.deleted),
+        templates=len(templates.playable)
+        + len(templates.empty)
+        + len(templates.deleted)
+        + size.official_templates
+        + copies.count,
         images=size.image_templates * size.image_tiles_per_template,
         closed_games=len(played.closed),
         open_rooms=len(played.open_rooms_with_past_games)
@@ -173,7 +197,8 @@ def run_seed(
         + moderated_images
         + moderated_templates
         + banned_accounts
-        + reports.moderation_actions,
+        + reports.moderation_actions
+        + official_log_entries,
         reports=reports.reports,
     )
 

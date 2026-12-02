@@ -52,3 +52,9 @@ class AccountBannedError(Exception):
 
 class InvalidBanNoticeError(Exception):
     pass
+
+
+class AccountExportTooSoonError(Exception):
+    def __init__(self, retry_at: datetime) -> None:
+        super().__init__(retry_at)
+        self.retry_at = retry_at

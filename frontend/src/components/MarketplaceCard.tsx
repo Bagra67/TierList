@@ -3,8 +3,11 @@ import { Link } from 'react-router';
 
 import type { MarketplaceTemplate } from '../api/marketplace';
 import { publicTemplatePath } from '../constants/routes';
+import { CardFavoriteButton } from './FavoriteButton';
 import { CardLikeButton } from './LikeButton';
 import { RemovedImage } from './RemovedImage';
+import { TemplateLineage } from './TemplateLineage';
+import { TemplateFeaturedBadge } from './TemplateFeaturedBadge';
 import { TemplateTagList } from './TemplateTagList';
 
 const TIER_BAR_WIDTH_STEP_PERCENT = 12;
@@ -34,7 +37,12 @@ function CardPreview({ template }: { template: MarketplaceTemplate }) {
   );
 }
 
-export function MarketplaceCard({ template }: { template: MarketplaceTemplate }) {
+interface MarketplaceCardProps {
+  template: MarketplaceTemplate;
+  showFeaturedBadge?: boolean;
+}
+
+export function MarketplaceCard({ template, showFeaturedBadge = true }: MarketplaceCardProps) {
   const { t }: UseTranslationResponse<'translation', undefined> = useTranslation();
   return (
     <li className="relative flex flex-col overflow-hidden rounded-panel border bg-card focus-within:ring-3 focus-within:ring-ring">
@@ -50,14 +58,25 @@ export function MarketplaceCard({ template }: { template: MarketplaceTemplate })
             {template.name}
           </Link>
         </h3>
+        {template.featured && showFeaturedBadge && (
+          <div>
+            <TemplateFeaturedBadge />
+          </div>
+        )}
         <p className="text-sm text-muted-foreground">
           {t('marketplace.card.byline', {
             owner: template.owner_name,
             count: template.tile_count,
           })}
         </p>
+        {template.copied_from !== null && (
+          <p className="relative z-10 text-sm text-muted-foreground">
+            <TemplateLineage lineage={[template.copied_from]} />
+          </p>
+        )}
         <TemplateTagList tags={template.tags} />
-        <div className="mt-auto flex justify-end">
+        <div className="mt-auto flex items-start justify-end gap-1">
+          <CardFavoriteButton templateId={template.id} templateName={template.name} />
           <CardLikeButton
             templateId={template.id}
             templateName={template.name}

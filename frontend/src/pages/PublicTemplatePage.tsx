@@ -6,17 +6,22 @@ import { useCurrentUser } from '../api/auth';
 import {
   type PublicTemplate,
   type PublicTile,
+  useFavoriteState,
   useLikeState,
   usePublicTemplate,
 } from '../api/marketplace';
 import { signInRedirectState } from '../auth/signInRedirect';
+import { CopyTemplateButton } from '../components/CopyTemplateButton';
 import { CreateRoomButton } from '../components/CreateRoomButton';
 import { EmptyState } from '../components/EmptyState';
+import { FavoriteButton } from '../components/FavoriteButton';
 import { LikeButton } from '../components/LikeButton';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { PageContainer } from '../components/PageContainer';
 import { ReportButton } from '../components/ReportButton';
+import { TemplateFeaturedBadge } from '../components/TemplateFeaturedBadge';
+import { TemplateLineage } from '../components/TemplateLineage';
 import { TemplateTagList } from '../components/TemplateTagList';
 import { TemplateTierChips } from '../components/TemplateTierChips';
 import { TemplateTileCard } from '../components/TemplateTileCard';
@@ -40,6 +45,7 @@ export function PublicTemplatePage() {
   const { data: template, error } = usePublicTemplate(templateId);
   const { data: user } = useCurrentUser();
   useLikeState(templateId, isTemplateId(templateId) && Boolean(user));
+  useFavoriteState(templateId, isTemplateId(templateId) && Boolean(user));
   useDocumentTitle(template?.name);
 
   if (!isTemplateId(templateId) || (error !== null && isUnavailable(error))) {
@@ -75,14 +81,25 @@ function TemplateContent({ template }: { template: PublicTemplate }) {
       <div className="flex w-full flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-2">
           <h1 className="text-2xl font-semibold break-words">{template.name}</h1>
-          <p className="text-muted-foreground">
-            {t('publicTemplate.byOwner', { owner: template.owner_name })}
+          <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
+            <span>
+              {t('publicTemplate.byOwner', { owner: template.owner_name })}
+              {template.lineage.length > 0 && (
+                <>
+                  {' · '}
+                  <TemplateLineage lineage={template.lineage} />
+                </>
+              )}
+            </span>
+            {template.featured && <TemplateFeaturedBadge />}
           </p>
           <TemplateTagList tags={template.tags} linkToMarketplace />
         </div>
         <div className="flex flex-wrap items-start gap-2">
           <PlayAction template={template} />
           <LikeButton templateId={template.id} likeCount={template.like_count} />
+          <FavoriteButton templateId={template.id} />
+          <CopyTemplateButton template={template} />
           <ReportButton targetKind="template" targetId={template.id} contentName={template.name} />
         </div>
       </div>

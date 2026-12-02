@@ -36,6 +36,7 @@ export function PrivacyPolicyPage() {
             t('privacy.data.content'),
             t('privacy.data.games'),
             t('privacy.data.likes'),
+            t('privacy.data.favorites'),
             t('privacy.data.reports'),
             t('privacy.data.bans'),
             t('privacy.data.moderation'),
@@ -124,6 +125,7 @@ export function PrivacyPolicyPage() {
         <LegalList
           items={[
             t('privacy.rights.delete'),
+            t('privacy.rights.export'),
             t('privacy.rights.request', { email: LEGAL_CONTACT_EMAIL }),
           ]}
         />

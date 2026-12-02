@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -108,12 +109,14 @@ def test_a_visitor_sees_the_cards_of_the_public_templates(
                 "id": template_id,
                 "name": "Pokémon",
                 "owner_name": "alice",
+                "featured": False,
                 "tags": ["Anime", "Jeux"],
                 "tile_count": 3,
                 "like_count": 0,
                 "preview_image_url": None,
                 "preview_image_removed": False,
                 "tier_colors": [color for _, color in DEFAULT_TIERS],
+                "copied_from": None,
             }
         ],
         "next_cursor": None,
@@ -202,8 +205,13 @@ def test_the_tag_filter_ignores_case_and_accents(
 
 
 def test_the_marketplace_is_read_page_after_page_without_duplicates(
-    auth_client: TestClient, db_session: Session, alice: dict[str, str], fans: list[dict[str, str]]
+    auth_client: TestClient,
+    db_session: Session,
+    alice: dict[str, str],
+    fans: list[dict[str, str]],
+    override_settings: Callable[..., None],
 ):
+    override_settings(templates_created_per_hour_max=MARKETPLACE_PAGE_SIZE + 2)
     template_ids: list[str] = [
         publish(auth_client, db_session, alice, f"T{day}", days_after_first=day, tile_count=1)
         for day in range(MARKETPLACE_PAGE_SIZE + 2)

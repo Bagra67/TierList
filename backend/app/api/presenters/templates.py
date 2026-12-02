@@ -1,22 +1,34 @@
+from datetime import UTC, datetime
+
 from app.api.presenters.images import (
     image_url_for_super_admin,
     is_image_removed,
     optional_image_url,
 )
-from app.models.image import ImageStatus
+from app.models.image import Image, ImageStatus
 from app.models.template import Template
+from app.models.template_ancestor import TemplateAncestor
 from app.models.tile import Tile
+from app.models.user import User
 from app.schemas.moderation import (
     DeletedTemplateResponse,
     ReviewedTemplateResponse,
     ReviewedTileResponse,
 )
-from app.schemas.templates import TemplateResponse, TierResponse, TileResponse
+from app.schemas.templates import (
+    OfficialTemplateSummaryResponse,
+    TemplateResponse,
+    TierResponse,
+    TileResponse,
+)
 from app.services.image_storage import ImageStorage
 from app.services.template_moderation import DeletedTemplate, ReviewedTemplate
 
 
 def template_response(template: Template, storage: ImageStorage) -> TemplateResponse:
+    editor: User | None = template.active_editor(datetime.now(UTC))
+    parent: TemplateAncestor | None = template.ancestors[0] if template.ancestors else None
+    parent_removed: bool = parent is not None and parent.removed_by_moderation
     return TemplateResponse(
         id=template.id,
         name=template.name,
@@ -26,21 +38,45 @@ def template_response(template: Template, storage: ImageStorage) -> TemplateResp
         tiers=[TierResponse.model_validate(tier) for tier in template.tiers],
         tiles=[_tile_response(tile, storage) for tile in template.tiles],
         max_tiles=template.max_tiles,
+        max_tags=template.max_tags,
         moderation=template.moderation,
         moderation_reason=template.moderation_reason,
         visibility=template.visibility,
         first_made_public_at=template.first_made_public_at,
+        official=template.is_official,
+        featured=template.featured_at is not None,
+        editing_by_name=None if editor is None else editor.display_name,
+        editing_until=None if editor is None else template.editing_until,
+        forks_allowed=template.forks_allowed,
+        copied_from=None if parent is None or parent_removed else parent.ancestor_name,
+        copied_from_removed_by_moderation=parent_removed,
+    )
+
+
+def official_template_summary_response(
+    template: Template, tile_count: int
+) -> OfficialTemplateSummaryResponse:
+    editor: User | None = template.active_editor(datetime.now(UTC))
+    return OfficialTemplateSummaryResponse(
+        id=template.id,
+        name=template.name,
+        tile_count=tile_count,
+        updated_at=template.updated_at,
+        visibility=template.visibility,
+        featured=template.featured_at is not None,
+        editing_by_name=None if editor is None else editor.display_name,
     )
 
 
 def _tile_response(tile: Tile, storage: ImageStorage) -> TileResponse:
+    own_image: Image | None = tile.image if tile.has_own_image else None
     return TileResponse(
         id=tile.id,
         text=tile.text,
         image_url=optional_image_url(storage, tile.image),
         image_removed=is_image_removed(tile.image),
         image_status=tile.image.status if tile.image is not None else None,
-        image_moderation_reason=tile.image.moderation_reason if tile.image is not None else None,
+        image_moderation_reason=own_image.moderation_reason if own_image is not None else None,
         position=tile.position,
     )
 

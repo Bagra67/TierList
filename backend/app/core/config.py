@@ -39,10 +39,13 @@ class Settings(BaseSettings):
     email_verification_ttl_hours: int = Field(default=24, gt=0)
     password_reset_ttl_minutes: int = Field(default=30, gt=0)
     email_cooldown_seconds: int = Field(default=60, ge=0)
+    account_export_cooldown_seconds: int = Field(default=60, gt=0)
     auth_cookie_secure: bool = True
     auth_cookie_path: str = f"{API_PREFIX}/auth"
 
     deleted_template_retention_days: int = Field(default=30, gt=0)
+    official_template_lock_seconds: int = Field(default=120, gt=0)
+    templates_created_per_hour_max: int = Field(default=20, gt=0)
 
     moderation_log_retention_days: int = Field(default=3 * 365, gt=0)
 
@@ -116,6 +119,10 @@ class Settings(BaseSettings):
     @property
     def deleted_template_retention(self) -> timedelta:
         return timedelta(days=self.deleted_template_retention_days)
+
+    @property
+    def official_template_lock(self) -> timedelta:
+        return timedelta(seconds=self.official_template_lock_seconds)
 
     @property
     def app_origin(self) -> str:

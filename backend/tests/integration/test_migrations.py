@@ -87,5 +87,72 @@ def test_the_migration_copies_the_latest_moderation_deletion_reason_to_deleted_t
                 connection.execute(text("SELECT name, deletion_reason FROM templates")).all()
             )
     finally:
+        with engine.begin() as connection:
+            connection.execute(
+                text("DELETE FROM moderation_actions WHERE target_id IN (:deleted, :live)"),
+                {"deleted": deleted_id, "live": live_id},
+            )
+            connection.execute(text("DELETE FROM users WHERE id = :id"), {"id": owner_id})
         engine.dispose()
     assert reasons == {"Deleted": "Latest reason", "Live": None}
+
+
+def test_the_migration_marks_the_ancestors_already_removed_by_moderation(
+    migrations_database_url: URL,
+):
+    config = alembic_config(migrations_database_url)
+    command.upgrade(config, "head")
+    command.downgrade(config, "d7a3f2c81e45")
+    owner_id, copy_id = uuid.uuid4(), uuid.uuid4()
+    hidden_id, deleted_id, private_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    engine = create_engine(migrations_database_url)
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                text("INSERT INTO users (id, email, display_name) VALUES (:id, 'o@x.fr', 'O')"),
+                {"id": owner_id},
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO templates (id, owner_id, name, moderation, deleted_at, "
+                    "deletion_reason) VALUES "
+                    "(:hidden, :owner, 'Hidden', 'hidden', NULL, NULL), "
+                    "(:deleted, :owner, 'Deleted', 'none', now(), 'Insult'), "
+                    "(:private, :owner, 'Private', 'none', NULL, NULL), "
+                    "(:copy, :owner, 'Copy', 'none', NULL, NULL)"
+                ),
+                {
+                    "hidden": hidden_id,
+                    "deleted": deleted_id,
+                    "private": private_id,
+                    "copy": copy_id,
+                    "owner": owner_id,
+                },
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO template_ancestors (template_id, depth, ancestor_id, "
+                    "ancestor_name) VALUES (:copy, 1, :hidden, 'Hidden'), "
+                    "(:copy, 2, :deleted, 'Deleted'), (:copy, 3, :private, 'Private')"
+                ),
+                {
+                    "copy": copy_id,
+                    "hidden": hidden_id,
+                    "deleted": deleted_id,
+                    "private": private_id,
+                },
+            )
+
+        command.upgrade(config, "head")
+
+        with engine.connect() as connection:
+            removed = dict(
+                connection.execute(
+                    text("SELECT ancestor_name, removed_by_moderation FROM template_ancestors")
+                ).all()
+            )
+    finally:
+        with engine.begin() as connection:
+            connection.execute(text("DELETE FROM users WHERE id = :id"), {"id": owner_id})
+        engine.dispose()
+    assert removed == {"Hidden": True, "Deleted": True, "Private": False}

@@ -1,11 +1,12 @@
 import base64
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.constants.error_codes import ErrorCode
@@ -26,7 +27,7 @@ from app.models.tile import Tile
 from app.models.user import User
 from tests.image_files import make_image_file
 from tests.integration.conftest import FAKE_IMAGE_BASE_URL
-from tests.integration.helpers import JsonObject
+from tests.integration.helpers import JsonObject, add_tiles
 
 pytestmark = pytest.mark.integration
 
@@ -60,14 +61,6 @@ def create_template(client: TestClient, headers: dict[str, str], name: str) -> J
     return response.json()
 
 
-def add_tiles(db_session: Session, template_id: str, count: int) -> None:
-    for position in range(count):
-        db_session.add(
-            Tile(template_id=uuid.UUID(template_id), text=f"Tile {position}", position=position)
-        )
-    db_session.flush()
-
-
 def test_create_template_with_the_default_tiers(
     auth_client: TestClient, alice: dict[str, str], db_session: Session
 ):
@@ -93,6 +86,45 @@ def test_create_template_with_the_default_tiers(
     ).one()
     assert template.owner_id == alice_user.id
     assert template.deleted_at is None
+
+
+def test_templates_created_are_limited_per_account_and_hour(
+    auth_client: TestClient,
+    alice: dict[str, str],
+    bob: dict[str, str],
+    override_settings: Callable[..., None],
+):
+    override_settings(templates_created_per_hour_max=2)
+    first: JsonObject = create_template(auth_client, alice, "Food")
+    create_template(auth_client, alice, "Drinks")
+    assert auth_client.delete(f"/templates/{first['id']}", headers=alice).status_code == 204
+
+    refused: Response = auth_client.post("/templates", json={"name": "Snacks"}, headers=alice)
+
+    assert refused.status_code == 429
+    body: JsonObject = refused.json()
+    assert body["code"] == ErrorCode.TEMPLATE_CREATION_LIMIT_REACHED
+    assert body["params"] == {"max_templates": 2}
+    assert auth_client.post("/templates", json={"name": "Snacks"}, headers=bob).status_code == 201
+
+
+def test_templates_created_more_than_an_hour_ago_do_not_count(
+    auth_client: TestClient,
+    alice: dict[str, str],
+    db_session: Session,
+    override_settings: Callable[..., None],
+):
+    override_settings(templates_created_per_hour_max=1)
+    first: JsonObject = create_template(auth_client, alice, "Food")
+    db_session.execute(
+        update(Template)
+        .where(Template.id == uuid.UUID(first["id"]))
+        .values(created_at=datetime.now(UTC) - timedelta(hours=1, minutes=1))
+    )
+
+    response: Response = auth_client.post("/templates", json={"name": "Drinks"}, headers=alice)
+
+    assert response.status_code == 201
 
 
 @pytest.mark.parametrize("name", ["", "   ", "x" * (TEMPLATE_NAME_MAX_LENGTH + 1)])

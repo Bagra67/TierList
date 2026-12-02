@@ -11,9 +11,10 @@ import pytest
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from httpx2 import Response
-from sqlalchemy import URL, Connection, event, select
+from sqlalchemy import URL, Connection, Select, event, select
 from sqlalchemy.orm import Session
 
+from app.constants.templates import OFFICIAL_ACCOUNT_ID
 from app.models.account_ban import AccountBan
 from app.models.enums import RoomStatus, TemplateModeration, UserRole
 from app.models.image import Image
@@ -26,6 +27,10 @@ from app.services.email import Email
 BACKEND_DIR = next(
     parent for parent in Path(__file__).resolve().parents if (parent / "alembic.ini").is_file()
 )
+
+
+def select_accounts() -> Select[User]:
+    return select(User).where(User.id != OFFICIAL_ACCOUNT_ID)
 
 
 def alembic_config(database_url: URL) -> Config:
@@ -58,20 +63,24 @@ def register(client: TestClient, email: str) -> dict[str, str]:
 
 def register_super_admin(client: TestClient, db_session: Session, email: str) -> dict[str, str]:
     headers: dict[str, str] = register(client, email)
-    user: User = db_session.scalars(select(User).where(User.email == email)).one()
+    user: User = stored_user(db_session, email)
     user.role = UserRole.SUPER_ADMIN
     db_session.flush()
     return headers
 
 
+def stored_user(db_session: Session, email: str) -> User:
+    return db_session.scalars(select(User).where(User.email == email)).one()
+
+
 def confirm_email(db_session: Session, email: str) -> None:
-    user: User = db_session.scalars(select(User).where(User.email == email)).one()
+    user: User = stored_user(db_session, email)
     user.email_verified_at = datetime.now(UTC)
     db_session.flush()
 
 
 def ban_account(db_session: Session, email: str) -> None:
-    user: User = db_session.scalars(select(User).where(User.email == email)).one()
+    user: User = stored_user(db_session, email)
     db_session.add(AccountBan(user_id=user.id, actor_name="Nina", reason="Spam"))
     db_session.flush()
 
@@ -96,12 +105,24 @@ def create_template(
     response: Response = client.post("/templates", json={"name": "Food"}, headers=headers)
     assert response.status_code == 201
     template_id: str = response.json()["id"]
-    for position in range(tile_count):
+    add_tiles(db_session, template_id, tile_count)
+    return template_id
+
+
+def add_tiles(db_session: Session, template_id: str, count: int) -> None:
+    for position in range(count):
         db_session.add(
             Tile(template_id=uuid.UUID(template_id), text=f"Tile {position}", position=position)
         )
     db_session.flush()
-    return template_id
+
+
+def create_official(client: TestClient, headers: dict[str, str], name: str = "Cheeses") -> str:
+    response: Response = client.post(
+        "/moderation/official-templates", json={"name": name}, headers=headers
+    )
+    assert response.status_code == 201
+    return response.json()["id"]
 
 
 def create_public_template(
@@ -183,6 +204,10 @@ def create_room(client: TestClient, headers: dict[str, str], template_id: str) -
     response: Response = client.post("/rooms", json={"template_id": template_id}, headers=headers)
     assert response.status_code == 201
     return response.json()
+
+
+def join_room(client: TestClient, code: str, headers: dict[str, str]) -> Response:
+    return client.post(f"/rooms/{code}/join", headers=headers)
 
 
 def mark_game_in_progress(db_session: Session, code: str) -> None:
