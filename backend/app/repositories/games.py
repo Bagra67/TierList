@@ -109,6 +109,7 @@ def get_closed_game_by_token(session: Session, public_token: str) -> Game | None
             .selectinload(SnapshotTile.image),
             selectinload(Game.placements),
             selectinload(Game.players),
+            selectinload(Game.rounds),
         )
     )
     return session.scalars(statement).one_or_none()

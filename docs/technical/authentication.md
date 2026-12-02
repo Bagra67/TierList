@@ -301,8 +301,9 @@ from app.models.user import User
 
 
 @router.get("/tierlists")
-def list_tierlists(user: Annotated[User, Depends(get_current_user)]) -> list[TierListResponse]:
-    ...
+def list_tierlists(
+    user: Annotated[User, Depends(get_current_user)],
+) -> list[TierListResponse]: ...
 ```
 
 **Protecting a moderation endpoint**: use `SuperAdminDep` (§2 "Super admins") and declare `SUPER_ADMIN_RESPONSES` (`api/responses.py`: `401` and `403`) in the OpenAPI schema.
@@ -313,8 +314,7 @@ from app.api.responses import SUPER_ADMIN_RESPONSES
 
 
 @router.get("/moderation/reports", responses=SUPER_ADMIN_RESPONSES)
-def list_reports(super_admin: SuperAdminDep) -> list[ReportResponse]:
-    ...
+def list_reports(super_admin: SuperAdminDep) -> list[ReportResponse]: ...
 ```
 
 ### Frontend (`frontend/src/`)

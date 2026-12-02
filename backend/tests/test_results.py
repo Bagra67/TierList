@@ -4,7 +4,7 @@ from fractions import Fraction
 import pytest
 
 from app.services.results import (
-    FinalPlacement,
+    BoardPlacement,
     GameResults,
     ItemResults,
     PlayerRanking,
@@ -27,11 +27,17 @@ Z: uuid.UUID = uuid.uuid4()
 def ranking(
     tiers: dict[int, list[uuid.UUID]], absent_tile_ids: frozenset[uuid.UUID] = frozenset()
 ) -> PlayerRanking:
-    final_placements: dict[uuid.UUID, FinalPlacement] = {}
+    final_placements: dict[uuid.UUID, BoardPlacement] = {}
     for tier_index, tile_ids in tiers.items():
         for position, tile_id in enumerate(tile_ids):
-            final_placements[tile_id] = FinalPlacement(tier_index=tier_index, position=position)
-    return PlayerRanking(final_placements=final_placements, absent_tile_ids=absent_tile_ids)
+            final_placements[tile_id] = BoardPlacement(tier_index=tier_index, position=position)
+    return PlayerRanking(
+        final_placements=final_placements,
+        absent_tile_ids=absent_tile_ids,
+        round_placements=final_placements,
+        decision_seconds={},
+        move_counts={},
+    )
 
 
 def test_results_md_example_1_median_ranking_without_absent_votes() -> None:
@@ -219,10 +225,13 @@ def test_results_md_example_5_equal_median_and_mean_scores_keep_the_template_ord
 def test_fine_score_ignores_gaps_between_positions() -> None:
     gapped: PlayerRanking = PlayerRanking(
         final_placements={
-            PAPRIKA: FinalPlacement(tier_index=A, position=3),
-            BARBECUE: FinalPlacement(tier_index=A, position=10),
+            PAPRIKA: BoardPlacement(tier_index=A, position=3),
+            BARBECUE: BoardPlacement(tier_index=A, position=10),
         },
         absent_tile_ids=frozenset(),
+        round_placements={},
+        decision_seconds={},
+        move_counts={},
     )
 
     results: GameResults = compute_results(2, [PAPRIKA, BARBECUE], [gapped], True)

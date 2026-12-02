@@ -174,15 +174,21 @@ class PublicTemplateSample(NamedTuple):
 
 PUBLIC: dict[str, list[PublicTemplateSample]] = {
     "en": [
-        PublicTemplateSample("Chips tier list", "Camille", ["snacks", "party"], 12, 128, "#C2492E"),
+        PublicTemplateSample(
+            "Chips tier list", "Camille", ["snacks", "party"], 12, 128, "#C2492E"
+        ),
         PublicTemplateSample(
             "Best Christmas movies", "Noé", ["movies", "holidays"], 24, 96, "#5B7CFA"
         ),
         PublicTemplateSample(
             "First generation Pokémon", "Inès", ["video games"], 32, 87, "#FFC22E"
         ),
-        PublicTemplateSample("French cheeses", "Lou", ["food", "cheese"], 20, 64, "#D4B483"),
-        PublicTemplateSample("Anime openings", "Sam", ["anime", "music"], 30, 51, "#A78BFA"),
+        PublicTemplateSample(
+            "French cheeses", "Lou", ["food", "cheese"], 20, 64, "#D4B483"
+        ),
+        PublicTemplateSample(
+            "Anime openings", "Sam", ["anime", "music"], 30, 51, "#A78BFA"
+        ),
         PublicTemplateSample("Grandma's desserts", "Alex", ["food"], 16, 33, "#F06BD0"),
     ],
 }
@@ -212,7 +218,12 @@ def public_header(svg: Svg, t: Translator, user: str | None) -> None:
 
 
 def moderation_header(svg: Svg, t: Translator) -> None:
-    header(svg, t, "Nina", (NavLink(c(t, "public"), None), NavLink(c(t, "moderation"), "3")))
+    header(
+        svg,
+        t,
+        "Nina",
+        (NavLink(c(t, "public"), None), NavLink(c(t, "moderation"), "3")),
+    )
 
 
 def select(svg: Svg, x, y, w, label, value) -> None:
@@ -270,7 +281,14 @@ def marketplace(t: Translator) -> Svg:
     for index, label in enumerate(FILTER_TAGS[t.lang]):
         selected: bool = index == 0
         x += (
-            tag(svg, x, 248, label, INK if selected else MUTED, "#F4F5FA" if selected else MUTED_FG)
+            tag(
+                svg,
+                x,
+                248,
+                label,
+                INK if selected else MUTED,
+                "#F4F5FA" if selected else MUTED_FG,
+            )
             + 6
         )
     for index, (name, owner, tags, tiles, likes, color) in enumerate(PUBLIC[t.lang]):
@@ -279,7 +297,9 @@ def marketplace(t: Translator) -> Svg:
         svg.rect(cx, cy, 288, 230, CARD, BORDER, rx=16)
         svg.rect(cx + 10, cy + 10, 268, 120, color, rx=10)
         svg.text(cx + 14, cy + 156, name, 15, 600)
-        svg.text(cx + 14, cy + 178, c(t, "by", owner=owner, count=tiles), 13, 400, MUTED_FG)
+        svg.text(
+            cx + 14, cy + 178, c(t, "by", owner=owner, count=tiles), 13, 400, MUTED_FG
+        )
         tx: float = cx + 14
         for label in tags:
             tx += tag(svg, tx, cy + 194, label) + 6
@@ -310,13 +330,25 @@ def template_page(t: Translator) -> Svg:
     h2(svg, 32, 232, "Tiers", 18)
     for index, (letter, color) in enumerate(TIERS):
         svg.rect(32 + index * 50, 246, 44, 44, color, rx=8)
-        svg.text(54 + index * 50, 276, letter, 20, 900, INK, HEAD, anchor="middle", stretch=125)
+        svg.text(
+            54 + index * 50,
+            276,
+            letter,
+            20,
+            900,
+            INK,
+            HEAD,
+            anchor="middle",
+            stretch=125,
+        )
     h2(svg, 32, 330, c(t, "items"), 18)
     for index, item in enumerate(items):
         col, line = index % 6, index // 6
         x, y = 32 + col * 96, 344 + line * 100
         svg.rect(x, y, 88, 92, CARD, BORDER, rx=10)
-        svg.rect(x + 6, y + 6, 76, 56, PLACEHOLDER_IMAGE_COLOR_BY_ITEM.get(item, MUTED), rx=6)
+        svg.rect(
+            x + 6, y + 6, 76, 56, PLACEHOLDER_IMAGE_COLOR_BY_ITEM.get(item, MUTED), rx=6
+        )
         svg.text(x + 44, y + 80, item, 12, 600, INK, anchor="middle")
     panel(svg, 640, 104, 288, 290)
     button(svg, 660, 124, c(t, "start_room"), "default", h=40, w=248)

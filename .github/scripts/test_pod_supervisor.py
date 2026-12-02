@@ -74,7 +74,9 @@ def load_supervisor_module():
     return module
 
 
-@unittest.skipIf(sys.platform == "win32", "passing a socket to a child process needs POSIX")
+@unittest.skipIf(
+    sys.platform == "win32", "passing a socket to a child process needs POSIX"
+)
 class PodSupervisorTest(unittest.TestCase):
     def setUp(self) -> None:
         self.home = Path(tempfile.mkdtemp())
@@ -170,7 +172,9 @@ class PodSupervisorTest(unittest.TestCase):
         self.assertEqual(self.served_release(), "v2")
         self.assertTrue(self.status().startswith("ok v2"))
 
-    def test_rewriting_the_same_version_restarts_uvicorn_to_read_the_new_settings(self) -> None:
+    def test_rewriting_the_same_version_restarts_uvicorn_to_read_the_new_settings(
+        self,
+    ) -> None:
         self.add_release("v1")
         self.set_current("v1")
         self.start_supervisor()
@@ -196,7 +200,9 @@ class PodSupervisorTest(unittest.TestCase):
         (self.home / "releases" / "v2" / "go").touch()
         self.wait_for(lambda: self.status().startswith("ok v2"))
 
-    def test_stopping_the_pod_during_a_preparation_ends_it_without_a_failed_status(self) -> None:
+    def test_stopping_the_pod_during_a_preparation_ends_it_without_a_failed_status(
+        self,
+    ) -> None:
         self.add_release("v1")
         self.add_release("v2", "slow-prepare")
         self.set_current("v1")
@@ -210,7 +216,9 @@ class PodSupervisorTest(unittest.TestCase):
         self.assertEqual(self.supervisor.wait(30), 0)
         self.assertTrue(self.status().startswith("preparing v2"))
 
-    def test_a_version_that_fails_to_prepare_leaves_the_previous_one_serving(self) -> None:
+    def test_a_version_that_fails_to_prepare_leaves_the_previous_one_serving(
+        self,
+    ) -> None:
         self.add_release("v1")
         self.add_release("v2", "fail-prepare")
         self.set_current("v1")

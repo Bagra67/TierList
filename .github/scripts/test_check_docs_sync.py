@@ -22,7 +22,9 @@ def paths_of(problems):
 
 class UnpairedDocsTest(unittest.TestCase):
     def test_a_complete_pair_is_accepted(self):
-        self.assertEqual(find_unpaired_docs(["backend/README.md", "backend/README.fr.md"]), [])
+        self.assertEqual(
+            find_unpaired_docs(["backend/README.md", "backend/README.fr.md"]), []
+        )
 
     def test_an_english_readme_without_french_is_reported(self):
         problems = find_unpaired_docs(["frontend/README.md"])
@@ -64,7 +66,9 @@ class LanguageSwitcherTest(unittest.TestCase):
     def test_switchers_on_the_first_line_or_under_the_title_are_accepted(self):
         self.write("README.md", "English | [Français](README.fr.md)\n\n# TierList\n")
         self.write("README.fr.md", "# TierList\n\n[English](README.md) | Français\n")
-        self.assertEqual(find_bad_language_switchers(self.root, ["README.md", "README.fr.md"]), [])
+        self.assertEqual(
+            find_bad_language_switchers(self.root, ["README.md", "README.fr.md"]), []
+        )
 
     def test_a_missing_or_wrong_switcher_is_reported(self):
         self.write("README.md", "# TierList\n\nNo switcher here.\n")
@@ -74,15 +78,21 @@ class LanguageSwitcherTest(unittest.TestCase):
         self.assertIn("English | [Français](README.fr.md)", problems[1].message)
 
     def test_a_switcher_too_far_down_is_reported(self):
-        self.write("README.md", "# TierList\n" + "\n" * 10 + "English | [Français](README.fr.md)\n")
+        self.write(
+            "README.md",
+            "# TierList\n" + "\n" * 10 + "English | [Français](README.fr.md)\n",
+        )
         self.assertEqual(
-            paths_of(find_bad_language_switchers(self.root, ["README.md"])), ["README.md"]
+            paths_of(find_bad_language_switchers(self.root, ["README.md"])),
+            ["README.md"],
         )
 
 
 class OneSidedChangesTest(unittest.TestCase):
     def test_both_languages_changed_is_accepted(self):
-        self.assertEqual(find_one_sided_changes(["README.md", "README.fr.md", "app.py"]), [])
+        self.assertEqual(
+            find_one_sided_changes(["README.md", "README.fr.md", "app.py"]), []
+        )
 
     def test_a_single_language_changed_is_reported(self):
         problems = find_one_sided_changes(["CHANGELOG.fr.md", "app.py"])
@@ -119,7 +129,9 @@ class RunChecksTest(unittest.TestCase):
         self.directory.cleanup()
 
     def test_sync_checks_run_on_changes(self):
-        problems = run_checks(self.root, self.markdown, ["README.md", "backend/tests/test_main.py"])
+        problems = run_checks(
+            self.root, self.markdown, ["README.md", "backend/tests/test_main.py"]
+        )
         self.assertEqual(paths_of(problems), ["README.md"])
 
     def test_skipped_sync_checks_keep_the_pairing_checks(self):
@@ -132,7 +144,9 @@ class CommandLineTest(unittest.TestCase):
     def run_in_a_repository_with_an_unpaired_doc(self):
         with tempfile.TemporaryDirectory() as directory:
             subprocess.run(["git", "init", "--quiet"], cwd=directory, check=True)
-            (Path(directory) / "README.md").write_text("English | [Français](README.fr.md)\n")
+            (Path(directory) / "README.md").write_text(
+                "English | [Français](README.fr.md)\n"
+            )
             subprocess.run(["git", "add", "README.md"], cwd=directory, check=True)
             return subprocess.run(
                 [sys.executable, str(SCRIPT)],
@@ -151,7 +165,9 @@ class CommandLineTest(unittest.TestCase):
         imported_modules = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
-                imported_modules.update(alias.name.split(".")[0] for alias in node.names)
+                imported_modules.update(
+                    alias.name.split(".")[0] for alias in node.names
+                )
             elif isinstance(node, ast.ImportFrom):
                 imported_modules.add((node.module or "").split(".")[0])
         self.assertLessEqual(imported_modules, set(sys.stdlib_module_names))

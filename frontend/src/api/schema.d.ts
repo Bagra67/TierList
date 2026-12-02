@@ -2012,6 +2012,39 @@ export interface components {
             file: string;
         };
         /**
+         * ChangeOfMindKind
+         * @description Placement final d'un élément comparé à son placement de manche.
+         * @enum {string}
+         */
+        ChangeOfMindKind: "up" | "down" | "reordered";
+        /**
+         * ChangeOfMindResponse
+         * @description An item a player moved in the final touches: up, down, or reordered in the same tier.
+         */
+        ChangeOfMindResponse: {
+            /**
+             * Player Id
+             * Format: uuid
+             */
+            player_id: string;
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /**
+             * Round Tier Id
+             * Format: uuid
+             */
+            round_tier_id: string;
+            /**
+             * Final Tier Id
+             * Format: uuid
+             */
+            final_tier_id: string;
+            kind: components["schemas"]["ChangeOfMindKind"];
+        };
+        /**
          * ClientConfigResponse
          * @description Public settings read by the frontend at startup.
          *
@@ -2531,6 +2564,39 @@ export interface components {
             distribution: components["schemas"]["ItemDistributionResponse"][];
             /** Players */
             players: components["schemas"]["PlayerResultsResponse"][];
+            statistics: components["schemas"]["GameStatisticsResponse"];
+        };
+        /**
+         * GameStatisticsResponse
+         * @description Statistics of a closed game. A statistic that cannot be computed (too few players or
+         *     votes, no recorded data) is null.
+         */
+        GameStatisticsResponse: {
+            /** Mean Ranking */
+            mean_ranking: components["schemas"]["TierItemsResponse"][];
+            /** Mean Unranked Item Ids */
+            mean_unranked_item_ids: string[];
+            /** Most Consensual Item Id */
+            most_consensual_item_id: string | null;
+            /** Most Divisive Item Id */
+            most_divisive_item_id: string | null;
+            /** Mainstream Player Id */
+            mainstream_player_id: string | null;
+            /** Rebel Player Id */
+            rebel_player_id: string | null;
+            closest_pair: components["schemas"]["PlayerPairResponse"] | null;
+            most_opposite_pair: components["schemas"]["PlayerPairResponse"] | null;
+            /** Hot Takes */
+            hot_takes: components["schemas"]["HotTakeResponse"][];
+            /** Changes Of Mind */
+            changes_of_mind: components["schemas"]["ChangeOfMindResponse"][];
+            fastest_player: components["schemas"]["PlayerDurationResponse"] | null;
+            slowest_player: components["schemas"]["PlayerDurationResponse"] | null;
+            slowest_item: components["schemas"]["ItemDurationResponse"] | null;
+            /** Move Counts Recorded */
+            move_counts_recorded: boolean;
+            most_hesitant_player: components["schemas"]["PlayerMoveCountResponse"] | null;
+            most_hesitated_item: components["schemas"]["ItemMoveCountResponse"] | null;
         };
         /**
          * GameStatus
@@ -2653,6 +2719,32 @@ export interface components {
             has_more: boolean;
         };
         /**
+         * HotTakeResponse
+         * @description The item a player ranked furthest from the other players, with both tiers.
+         */
+        HotTakeResponse: {
+            /**
+             * Player Id
+             * Format: uuid
+             */
+            player_id: string;
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /**
+             * Player Tier Id
+             * Format: uuid
+             */
+            player_tier_id: string;
+            /**
+             * Others Tier Id
+             * Format: uuid
+             */
+            others_tier_id: string;
+        };
+        /**
          * ImageStatus
          * @description Statut de modération (#124) : toute image envoyée est visible.
          * @enum {string}
@@ -2696,6 +2788,32 @@ export interface components {
             absent_player_indexes: number[] | null;
             /** Median Tier Id */
             median_tier_id: string | null;
+        };
+        /**
+         * ItemDurationResponse
+         * @description An item and the median time the players took to drop it in its round, in seconds.
+         */
+        ItemDurationResponse: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Median Seconds */
+            median_seconds: number;
+        };
+        /**
+         * ItemMoveCountResponse
+         * @description An item and how many times the players moved it again during its round.
+         */
+        ItemMoveCountResponse: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Move Count */
+            move_count: number;
         };
         /**
          * ItemOrder
@@ -3007,6 +3125,42 @@ export interface components {
             tier_id: string;
             /** Position */
             position: number;
+        };
+        /**
+         * PlayerDurationResponse
+         * @description A player and the median time they took to drop the item of a round, in seconds.
+         */
+        PlayerDurationResponse: {
+            /**
+             * Player Id
+             * Format: uuid
+             */
+            player_id: string;
+            /** Median Seconds */
+            median_seconds: number;
+        };
+        /**
+         * PlayerMoveCountResponse
+         * @description A player and how many times they moved the item of a round again before it ended.
+         */
+        PlayerMoveCountResponse: {
+            /**
+             * Player Id
+             * Format: uuid
+             */
+            player_id: string;
+            /** Move Count */
+            move_count: number;
+        };
+        /**
+         * PlayerPairResponse
+         * @description Two players and how close their rankings are, from 0 (opposite) to 100 (identical).
+         */
+        PlayerPairResponse: {
+            /** Player Ids */
+            player_ids: string[];
+            /** Agreement Percent */
+            agreement_percent: number;
         };
         /**
          * PlayerResultsResponse

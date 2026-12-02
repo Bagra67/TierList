@@ -186,6 +186,93 @@ def test_without_absent_votes_the_caught_up_votes_and_the_absents_are_ignored(
     assert boards(body)["bob"] == ({"A": ["Tile 0"], "B": ["Tile 1"]}, ["Tile 2"])
 
 
+def item_ids_by_text(body: JsonObject) -> dict[str, str]:
+    return {item["text"]: item["id"] for item in body["items"]}
+
+
+def player_ids_by_name(body: JsonObject) -> dict[str, str]:
+    return {player["display_name"]: player["id"] for player in body["players"]}
+
+
+def test_the_results_include_the_statistics_of_the_game(auth_client: TestClient, public_token: str):
+    body: JsonObject = results(auth_client, public_token).json()
+    statistics: JsonObject = body["statistics"]
+    items: dict[str, str] = item_ids_by_text(body)
+    players: dict[str, str] = player_ids_by_name(body)
+    tier_ids: dict[str, str] = {tier["name"]: tier["id"] for tier in body["tiers"]}
+
+    mean_tier_a: JsonObject = next(
+        tier for tier in statistics["mean_ranking"] if tier["tier_id"] == tier_ids["A"]
+    )
+    assert mean_tier_a["item_ids"] == [items["Tile 0"], items["Tile 1"]]
+    assert statistics["mean_unranked_item_ids"] == [items["Tile 2"]]
+    assert statistics["most_consensual_item_id"] == items["Tile 0"]
+    assert statistics["most_divisive_item_id"] == items["Tile 1"]
+    assert statistics["closest_pair"] == {
+        "player_ids": [players["alice"], players["bob"]],
+        "agreement_percent": 75,
+    }
+    assert statistics["most_opposite_pair"] is None
+    assert statistics["mainstream_player_id"] is None
+    assert statistics["hot_takes"] == [
+        {
+            "player_id": players["alice"],
+            "item_id": items["Tile 1"],
+            "player_tier_id": tier_ids["S"],
+            "others_tier_id": tier_ids["B"],
+        },
+        {
+            "player_id": players["bob"],
+            "item_id": items["Tile 1"],
+            "player_tier_id": tier_ids["B"],
+            "others_tier_id": tier_ids["S"],
+        },
+    ]
+    assert statistics["changes_of_mind"] == []
+    assert {
+        statistics["fastest_player"]["player_id"],
+        statistics["slowest_player"]["player_id"],
+    } <= {
+        players["alice"],
+        players["bob"],
+    }
+    assert statistics["fastest_player"]["median_seconds"] >= 0
+    assert statistics["move_counts_recorded"] is True
+    assert statistics["most_hesitant_player"] is None
+
+
+def test_the_statistics_show_a_round_re_drop_and_a_change_made_in_the_final_touches(
+    auth_client: TestClient, alice: dict[str, str], bob: dict[str, str], alice_room: JsonObject
+):
+    code: str = alice_room["code"]
+    first: JsonObject = start_game(auth_client, code, alice)
+    tiers: list[JsonObject] = first["game"]["tiers"]
+    tile_0: str = first["game"]["current_item"]["id"]
+    assert place(auth_client, code, tile_0, tiers[0]["id"], 0, alice).status_code == 200
+    assert place(auth_client, code, tile_0, tiers[1]["id"], 0, bob).status_code == 200
+    assert place(auth_client, code, tile_0, tiers[2]["id"], 0, bob).status_code == 200
+    for _ in range(TILE_COUNT):
+        next_item(auth_client, code, alice)
+    assert place(auth_client, code, tile_0, tiers[4]["id"], 0, alice).status_code == 200
+    closed: JsonObject = play_and_close(auth_client, code, alice)
+
+    body: JsonObject = results(auth_client, closed["past_games"][0]["public_token"]).json()
+    statistics: JsonObject = body["statistics"]
+    players: dict[str, str] = player_ids_by_name(body)
+
+    assert statistics["changes_of_mind"] == [
+        {
+            "player_id": players["alice"],
+            "item_id": tile_0,
+            "round_tier_id": tiers[0]["id"],
+            "final_tier_id": tiers[4]["id"],
+            "kind": "down",
+        }
+    ]
+    assert statistics["most_hesitant_player"] == {"player_id": players["bob"], "move_count": 1}
+    assert statistics["most_hesitated_item"] == {"item_id": tile_0, "move_count": 1}
+
+
 def test_the_results_keep_the_template_order_after_a_random_game(
     auth_client: TestClient,
     alice: dict[str, str],

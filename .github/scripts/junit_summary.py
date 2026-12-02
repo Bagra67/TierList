@@ -74,7 +74,9 @@ def guide_link() -> str:
 
 
 def render(title: str, results: list[TestResult]) -> str:
-    counts = {status: sum(r.status == status for r in results) for status in STATUS_ICONS}
+    counts = {
+        status: sum(r.status == status for r in results) for status in STATUS_ICONS
+    }
     total_seconds = sum(r.seconds for r in results)
     verdict = "❌ Failed" if counts["failed"] else "✅ Passed"
 
@@ -115,7 +117,8 @@ def render(title: str, results: list[TestResult]) -> str:
 
     lines += ["### All tests", "", "| | Test | Duration |", "| --- | --- | ---: |"]
     lines += [
-        f"| {STATUS_ICONS[r.status]} | `{cell(r.name)}` | {r.seconds:.3f}s |" for r in results
+        f"| {STATUS_ICONS[r.status]} | `{cell(r.name)}` | {r.seconds:.3f}s |"
+        for r in results
     ]
     lines.append("")
 
