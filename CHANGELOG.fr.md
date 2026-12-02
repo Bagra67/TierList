@@ -5,6 +5,53 @@
 Tous les changements notables du projet sont consignés dans ce fichier.
 Les versions suivent le [Semantic Versioning](https://semver.org/lang/fr/) : voir [docs/technical/releasing.md](docs/technical/releasing.md).
 
+## [1.4.0] - 2026-12-02
+
+### Fonctionnalités
+
+- backend : modèles officiels détenus par le site, avec un verrou temporaire pour les modifier (#506)
+- seed : modèles officiels, dont un mis en avant (#507)
+- frontend : création, modification, publication et mise en avant des modèles officiels (#509)
+- frontend : les choix de TierList mis en avant sur l'accueil et les modèles publics (#510)
+- deploy : changement de version sans fermer le port (#513)
+- backend : modèles publics gardés en favoris (#516)
+- frontend : mise en favori des modèles publics et liste des favoris (#517)
+- backend : copie des modèles publics avec mention de leur filiation (#520)
+- frontend : copie des modèles publics et affichage de leur filiation (#521)
+- backend : le nom d'un ancêtre retiré par la modération est masqué (#532)
+- backend : nombre limité de modèles créés par heure et par compte (#533)
+- frontend : libellé neutre de filiation et erreur de limite de création de modèles (#535)
+- backend : export des données du compte dans un fichier JSON (#537)
+- frontend : téléchargement de mes données depuis le panneau des réglages (#538)
+
+### Build & CI
+
+- tests de bout en bout dans l'image Playwright officielle (#505)
+- l'image SeaweedFS indiquée dans compose.yaml est démarrée dans le job de bout en bout (#512)
+- ajout d'un check e2e qui résume les trois navigateurs (#545)
+
+### Documentation
+
+- documentation des modèles officiels et des choix de TierList (#511)
+- déploiement sans interruption (#514)
+- favoris des modèles publics (#518)
+- copies de modèles et filiation (#522)
+- modération de la filiation et limite de création de modèles (#536)
+- export des données du compte (#539)
+- liens vers les issues du backlog depuis la liste TODO (#544)
+
+### Maintenance
+
+- deps : 5 mises à jour du groupe backend-minor-patch (#499)
+- deps : 13 mises à jour du groupe frontend-minor-patch (#500)
+- deps : chrislusf/seaweedfs passe de 4.53 à 4.54 (#498)
+- deps : react-i18next passe de 17.1.13 à 18.0.2 (#501)
+- deps : astral-sh/setup-uv passe de 10.3.3 à 10.4.0 (#526)
+- deps : chrislusf/seaweedfs passe de 4.54 à 4.55 (#525)
+- deps : 13 mises à jour du groupe frontend-minor-patch (#528)
+- deps : 2 mises à jour du groupe backend-minor-patch (#527)
+- deps-dev : @testing-library/jest-dom passe de 7.0.1 à 8.0.0 (#529)
+
 ## [1.3.0] - 2026-11-20
 
 ### Fonctionnalités
