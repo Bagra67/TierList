@@ -173,6 +173,28 @@ def test_the_seed_creates_every_kind_of_data(db_session: Session, stored_images:
         .where(Placement.phase == PlacementPhase.ROUND, Placement.snapshot_tier_id.is_(None))
     )
     assert absent_votes
+    round_rows: list[Placement] = list(
+        db_session.scalars(
+            select(Placement).where(
+                Placement.phase == PlacementPhase.ROUND, Placement.snapshot_tier_id.is_not(None)
+            )
+        ).all()
+    )
+    assert any(row.round_move_count for row in round_rows)
+    round_tiers: dict[tuple[uuid.UUID | None, uuid.UUID], uuid.UUID | None] = {
+        (row.player_id, row.snapshot_tile_id): row.snapshot_tier_id for row in round_rows
+    }
+    final_rows: list[Placement] = list(
+        db_session.scalars(select(Placement).where(Placement.phase == PlacementPhase.FINAL)).all()
+    )
+    final_keys: list[tuple[uuid.UUID | None, uuid.UUID]] = [
+        (row.player_id, row.snapshot_tile_id) for row in final_rows
+    ]
+    assert any(key not in round_tiers for key in final_keys)
+    assert any(
+        round_tiers.get((row.player_id, row.snapshot_tile_id)) not in (None, row.snapshot_tier_id)
+        for row in final_rows
+    )
     open_rooms: int = (
         SMALL_SIZE.open_rooms_with_past_games
         + SMALL_SIZE.full_rooms
@@ -464,20 +486,24 @@ def test_the_seeded_games_keep_the_closure_rules(
                 p for p in placements if p.phase == PlacementPhase.FINAL
             ]
             assert len(round_placements) == len(tile_ids)
-            assert sorted(
-                (p.snapshot_tile_id, p.snapshot_tier_id, p.position)
-                for p in round_placements
-                if not p.is_absent
-            ) == sorted(
-                (p.snapshot_tile_id, p.snapshot_tier_id, p.position) for p in final_placements
-            )
-            positions_per_tier: dict[uuid.UUID | None, list[int | None]] = {}
-            for placement in final_placements:
-                positions_per_tier.setdefault(placement.snapshot_tier_id, []).append(
-                    placement.position
-                )
-            for positions in positions_per_tier.values():
-                assert sorted(p for p in positions if p is not None) == list(range(len(positions)))
+            placed_in_round: set[uuid.UUID] = {
+                p.snapshot_tile_id for p in round_placements if not p.is_absent
+            }
+            absent_in_round: set[uuid.UUID] = {
+                p.snapshot_tile_id for p in round_placements if p.is_absent
+            }
+            placed_in_final: set[uuid.UUID] = {p.snapshot_tile_id for p in final_placements}
+            assert placed_in_round <= placed_in_final <= placed_in_round | absent_in_round
+            for board in (final_placements, [p for p in round_placements if not p.is_absent]):
+                positions_per_tier: dict[uuid.UUID | None, list[int | None]] = {}
+                for placement in board:
+                    positions_per_tier.setdefault(placement.snapshot_tier_id, []).append(
+                        placement.position
+                    )
+                for positions in positions_per_tier.values():
+                    assert sorted(p for p in positions if p is not None) == list(
+                        range(len(positions))
+                    )
 
 
 def test_the_seeded_snapshots_copy_their_template(

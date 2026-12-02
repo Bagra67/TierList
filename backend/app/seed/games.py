@@ -27,6 +27,12 @@ logger = logging.getLogger(__name__)
 
 ABSENT_RATE = 0.12
 NOBODY_PLACES_RATE = 0.04
+CATCH_UP_RATE = 0.5
+CHANGE_OF_MIND_RATE = 0.12
+REORDER_RATE = 0.08
+FASTEST_DECISION_SECONDS = 1.5
+SLOWEST_DECISION_SECONDS = 25.0
+RE_DROP_WEIGHTS = (70, 20, 7, 3)
 HISTORY_SPAN_DAYS = 90
 ROUND_SECONDS = 30
 COOLDOWN_SECONDS = 60
@@ -274,12 +280,17 @@ def _closed_game(
             )
         )
     nobody_places: set[uuid.UUID] = {tile.id for tile in tiles if rng.random() < NOBODY_PLACES_RATE}
+    round_starts: dict[uuid.UUID, datetime] = {
+        game_round.snapshot_tile_id: game_round.started_at
+        for game_round in game.rounds
+        if game_round.started_at is not None
+    }
     for player in game_players:
         frozen: GamePlayer = GamePlayer(
             user_id=None if player.account is None else player.account.id, display_name=player.name
         )
         game.players.append(frozen)
-        _place_every_item(game, frozen, tiles, tiers, nobody_places, rng)
+        _place_every_item(game, frozen, tiles, tiers, nobody_places, round_starts, rng)
     return game
 
 
@@ -289,26 +300,84 @@ def _place_every_item(
     tiles: list[SnapshotTile],
     tiers: list[SnapshotTier],
     nobody_places: set[uuid.UUID],
+    round_starts: dict[uuid.UUID, datetime],
     rng: random.Random,
 ) -> None:
-    next_position: dict[uuid.UUID, int] = {}
+    round_board: dict[uuid.UUID, list[uuid.UUID]] = {tier.id: [] for tier in tiers}
+    final_touches_at: datetime = max(round_starts.values()) + timedelta(seconds=ROUND_SECONDS)
+    caught_up_candidates: list[uuid.UUID] = []
+    top_tiers_first_weights: range = range(len(tiers), 0, -1)
     for tile in tiles:
         if tile.id in nobody_places or rng.random() < ABSENT_RATE:
-            game.placements.append(
-                Placement(player=player, snapshot_tile_id=tile.id, phase=PlacementPhase.ROUND)
-            )
-            continue
-        top_tiers_first_weights: range = range(len(tiers), 0, -1)
-        tier: SnapshotTier = rng.choices(tiers, weights=top_tiers_first_weights)[0]
-        position: int = next_position.get(tier.id, 0)
-        next_position[tier.id] = position + 1
-        for phase in (PlacementPhase.ROUND, PlacementPhase.FINAL):
             game.placements.append(
                 Placement(
                     player=player,
                     snapshot_tile_id=tile.id,
-                    phase=phase,
-                    snapshot_tier_id=tier.id,
-                    position=position,
+                    phase=PlacementPhase.ROUND,
+                    created_at=round_starts[tile.id] + timedelta(seconds=ROUND_SECONDS),
+                    round_move_count=0,
                 )
             )
+            if tile.id not in nobody_places:
+                caught_up_candidates.append(tile.id)
+            continue
+        tier: SnapshotTier = rng.choices(tiers, weights=top_tiers_first_weights)[0]
+        round_board[tier.id].append(tile.id)
+
+    for tier_id, tile_ids in round_board.items():
+        for position, tile_id in enumerate(tile_ids):
+            dropped_after: float = rng.uniform(FASTEST_DECISION_SECONDS, SLOWEST_DECISION_SECONDS)
+            game.placements.append(
+                Placement(
+                    player=player,
+                    snapshot_tile_id=tile_id,
+                    phase=PlacementPhase.ROUND,
+                    snapshot_tier_id=tier_id,
+                    position=position,
+                    created_at=round_starts[tile_id] + timedelta(seconds=dropped_after),
+                    round_move_count=rng.choices(range(len(RE_DROP_WEIGHTS)), RE_DROP_WEIGHTS)[0],
+                )
+            )
+    final_board: dict[uuid.UUID, list[uuid.UUID]] = _final_board(
+        round_board, [tier.id for tier in tiers], caught_up_candidates, rng
+    )
+    for tier_id, tile_ids in final_board.items():
+        for position, tile_id in enumerate(tile_ids):
+            game.placements.append(
+                Placement(
+                    player=player,
+                    snapshot_tile_id=tile_id,
+                    phase=PlacementPhase.FINAL,
+                    snapshot_tier_id=tier_id,
+                    position=position,
+                    created_at=final_touches_at,
+                    round_move_count=0,
+                )
+            )
+
+
+def _final_board(
+    round_board: dict[uuid.UUID, list[uuid.UUID]],
+    tier_ids: list[uuid.UUID],
+    caught_up_candidates: list[uuid.UUID],
+    rng: random.Random,
+) -> dict[uuid.UUID, list[uuid.UUID]]:
+    final_board: dict[uuid.UUID, list[uuid.UUID]] = {
+        tier_id: list(tile_ids) for tier_id, tile_ids in round_board.items()
+    }
+    for tier_index, tier_id in enumerate(tier_ids):
+        for tile_id in round_board[tier_id]:
+            if rng.random() >= CHANGE_OF_MIND_RATE:
+                continue
+            target_index: int = min(max(tier_index + rng.choice((-1, 1)), 0), len(tier_ids) - 1)
+            if target_index != tier_index:
+                final_board[tier_id].remove(tile_id)
+                final_board[tier_ids[target_index]].append(tile_id)
+    for tile_ids in final_board.values():
+        if len(tile_ids) >= 2 and rng.random() < REORDER_RATE:
+            swapped: int = rng.randrange(len(tile_ids) - 1)
+            tile_ids[swapped], tile_ids[swapped + 1] = tile_ids[swapped + 1], tile_ids[swapped]
+    for tile_id in caught_up_candidates:
+        if rng.random() < CATCH_UP_RATE:
+            final_board[rng.choice(tier_ids)].append(tile_id)
+    return final_board
