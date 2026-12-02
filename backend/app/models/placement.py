@@ -45,6 +45,7 @@ class Placement(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     phase: Mapped[PlacementPhase] = mapped_column(text_enum(PlacementPhase, "placement_phase"))
     snapshot_tier_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("snapshot_tiers.id"))
     position: Mapped[int | None]
+    round_move_count: Mapped[int | None] = mapped_column(default=0)
 
     game: Mapped[Game] = relationship(back_populates="placements")
     participant: Mapped[Participant | None] = relationship()
