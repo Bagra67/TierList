@@ -166,7 +166,7 @@ Les tests d'intégration du backend ont besoin de la base, et de SeaweedFS pour 
 
 | Job          | Étapes                                                                                                                                                                                  |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Backend**  | `uv sync --locked`, Ruff (lint + format), Pyright, pytest avec couverture sur un service PostgreSQL 18 et le SeaweedFS de `compose.yaml`, en Python 3.15 (celui des pods de production) |
+| **Backend**  | `uv sync --locked`, Ruff (lint + format), Pyright, pytest avec couverture sur un service PostgreSQL 17 et le SeaweedFS de `compose.yaml`, en Python 3.15 (celui des pods de production) |
 | **Frontend** | `pnpm install --frozen-lockfile`, ESLint, Prettier, `tsc`, knip, Vitest avec couverture, build de production                                                                            |
 | **Secrets**  | gitleaks sur chaque commit de la PR (ou du push)                                                                                                                                        |
 | **E2E**      | un job par navigateur (Chromium, Firefox, WebKit) : PostgreSQL, Mailpit et SeaweedFS, build du frontend, tests Playwright `pnpm test:e2e --project=<navigateur>` ; le job `E2E` en fait la synthèse (le contrôle requis) |

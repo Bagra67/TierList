@@ -13,7 +13,7 @@ How the marketplace lists, searches, sorts and pages the public templates. **Dec
 - **TierList picks**: the official templates featured by the super admins come first, above the list and on the home page (§2.12).
 - **Tags**: 5 at most per template (20 for an official template), 30 characters at most each, duplicates ignoring case and accents merged (US-2.2, invariant 4).
 - **Volumes**: a few hundred to a few thousand public templates expected in the first year. 24 templates per page.
-- No new service: everything runs in the PostgreSQL the app already uses (PostgreSQL 17 in production, 18 locally and on CI).
+- No new service: everything runs in the PostgreSQL the app already uses (PostgreSQL 17 in production, locally and on CI).
 
 ### Not available yet
 
