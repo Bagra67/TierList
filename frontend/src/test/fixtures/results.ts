@@ -73,6 +73,27 @@ export const closedGameResults: GameResults = {
       unplaced_item_ids: [CHORIZO, CURRY],
     },
   ],
+  statistics: {
+    mean_ranking: [
+      { tier_id: S, item_ids: [] },
+      { tier_id: A, item_ids: [PAPRIKA, CHORIZO] },
+    ],
+    mean_unranked_item_ids: [CURRY],
+    most_consensual_item_id: null,
+    most_divisive_item_id: null,
+    mainstream_player_id: null,
+    rebel_player_id: null,
+    closest_pair: null,
+    most_opposite_pair: null,
+    hot_takes: [],
+    changes_of_mind: [],
+    fastest_player: null,
+    slowest_player: null,
+    slowest_item: null,
+    move_counts_recorded: false,
+    most_hesitant_player: null,
+    most_hesitated_item: null,
+  },
 };
 
 export const closedGameResultsWithoutAbsents: GameResults = {

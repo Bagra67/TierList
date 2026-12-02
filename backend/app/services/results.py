@@ -1,20 +1,23 @@
 import math
 import uuid
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction
 
 
 @dataclass(frozen=True)
-class FinalPlacement:
+class BoardPlacement:
     tier_index: int
     position: int
 
 
 @dataclass(frozen=True)
 class PlayerRanking:
-    final_placements: Mapping[uuid.UUID, FinalPlacement]
+    final_placements: Mapping[uuid.UUID, BoardPlacement]
     absent_tile_ids: frozenset[uuid.UUID]
+    round_placements: Mapping[uuid.UUID, BoardPlacement] = field(default_factory=dict)
+    decision_seconds: Mapping[uuid.UUID, float] = field(default_factory=dict)
+    move_counts: Mapping[uuid.UUID, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -43,7 +46,7 @@ def compute_results(
 ) -> GameResults:
     scores_per_player: list[dict[uuid.UUID, Fraction]] = []
     for player in players:
-        scores_per_player.append(_scores_of(player))
+        scores_per_player.append(fine_scores_of(player))
 
     items: dict[uuid.UUID, ItemResults] = {}
     for tile_id in tile_ids:
@@ -63,7 +66,7 @@ def compute_results(
     )
 
 
-def _scores_of(player: PlayerRanking) -> dict[uuid.UUID, Fraction]:
+def fine_scores_of(player: PlayerRanking) -> dict[uuid.UUID, Fraction]:
     tiles_per_tier: dict[int, list[tuple[int, uuid.UUID]]] = {}
     for tile_id, placement in player.final_placements.items():
         tiles_per_tier.setdefault(placement.tier_index, []).append((placement.position, tile_id))
@@ -92,7 +95,7 @@ def _item_results(
     ):
         if not include_absent_votes and tile_id in player.absent_tile_ids:
             continue
-        placement: FinalPlacement | None = player.final_placements.get(tile_id)
+        placement: BoardPlacement | None = player.final_placements.get(tile_id)
         if placement is None:
             if include_absent_votes:
                 absent_player_indexes.append(player_index)

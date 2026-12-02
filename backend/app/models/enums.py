@@ -37,6 +37,14 @@ class PlacementPhase(StrEnum):
     FINAL = "final"
 
 
+class ChangeOfMindKind(StrEnum):
+    """Placement final d'un élément comparé à son placement de manche."""
+
+    UP = "up"
+    DOWN = "down"
+    REORDERED = "reordered"
+
+
 class UserRole(StrEnum):
     """Rôle d'un compte (docs/product/milestone-2/domain-model.md). Jamais attribué par
     l'application : seulement hors de l'API (scripts/set_super_admin.py en local, une requête SQL
