@@ -61,6 +61,9 @@ test('plays a live game between a host and a guest, up to the results', async ({
   await expect(overall).toContainText('Cumin');
   await host.getByRole('tab', { name: 'Par joueur' }).click();
   await expect(host.getByRole('tabpanel')).toContainText('Hugo');
+  await host.getByRole('tab', { name: 'Statistiques' }).click();
+  await expect(host.getByRole('heading', { name: 'Classement moyen' })).toBeVisible();
+  await expect(host.getByRole('region', { name: "Changements d'avis" })).toBeVisible();
 
   await guestContext.close();
 });
