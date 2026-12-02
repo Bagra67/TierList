@@ -129,22 +129,22 @@ A lost guest link cannot be recovered, and a guest game **cannot be attached** t
 
 ## 6. Statistics
 
-Decided:
+Decided, and shown in the "Statistics" tab of the results (#133, [results guide](../technical/results.md#29-statistics)):
 
 - **Median** and **mean** ranking of each item. Since rankings are ordered within tiers, a **global rank** per item gives a finer median and mean than the tier alone.
 - Statistics **with or without absent votes**.
-- **Changes of mind**: the round placement compared with the final one.
-- Available **at the end of the game**, and **during it** where it makes sense.
+- **Changes of mind**: the round placement compared with the final one, as another tier or another order in the same tier.
+- Most **consensual** item (low spread) and most **divisive** item (high spread, e.g. as many S as D), with their vote distribution (S → D histogram).
+- Agreement between players: the most "mainstream" player (closest to the mean), the "rebel" (furthest), the two players with the closest and the most opposite tastes, in %.
+- Each player's "hot take": their item furthest from the other players, when they ranked it in another tier than the others' mean.
+- **Decision time**: the fastest and slowest player, and the item longest to decide.
+- **Hesitations**: how many times a tile is dropped again during its round; the most hesitant player and the item that made the players hesitate most.
 
-Ideas, to confirm when the feature is designed:
+Ideas, to confirm when designed:
 
-- Most **consensual** item (low spread) and most **divisive** item (high spread, e.g. as many S as D).
-- Vote distribution per item (S → D histogram).
-- Agreement between players: the most "mainstream" player (closest to the mean), the "rebel" (furthest), the two players with the closest and the most opposite tastes.
-- Each player's "hot take": their item furthest from the consensus.
+- Available **during the game** where it makes sense.
 - Across games on the same template: how an item or a player evolves.
-- During the game: decision time per item, **hesitations** (moves before dropping a tile).
-- Profile fun facts, e.g. "this player is 30% more extreme than their friends".
+- Profile fun facts, computed over all the games of an account and shown on its page, e.g. "you are 30% more extreme than your fellow players".
 
 ## 7. Plans and limits
 
