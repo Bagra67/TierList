@@ -167,7 +167,7 @@ An account created with Google has no password to ask for. Its confirmation is a
 - `account`: email, display name, role, whether a password is set, email confirmation date, emails of the linked Google identities, creation date;
 - `templates`: every owned template, **deleted ones included** until their purge, with tags, tiers and tiles; the image URL of a tile is `null` when moderation removed the image;
 - `rooms`: the rooms where the account has a seat (code, link, status, host or not, template name, join date);
-- `games`: the closed games the account played or hosted, with **only its own final placements**; the results link is `null` when moderation hid the game.
+- `games`: the closed games the account played or hosted, with **only its own placements**: the final ones (`placements`) and, in round order, the round ones (`round_placements`: tier or `null` when absent, decision time, re-drops); the results link is `null` when moderation hid the game.
 - `images`: every image uploaded by the account, with its moderation status and reason; the URL is `null` when moderation hid or deleted it;
 - `likes` and `favorites`: the templates of other accounts it liked or kept, with their id and name;
 - `reports`: the reports it sent (content type and id, reason, details, status, dates), without the label of the reported content;
