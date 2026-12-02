@@ -21,6 +21,7 @@ from app.models.template_snapshot import TemplateSnapshot
 from app.models.user import User
 from app.seed.seats import GUEST_NICKNAMES, Seats, seat
 from app.seed.sizes import SeedSize
+from app.services.game_results import round_starts_of
 from app.services.rooms import RoomService
 
 logger = logging.getLogger(__name__)
@@ -280,11 +281,7 @@ def _closed_game(
             )
         )
     nobody_places: set[uuid.UUID] = {tile.id for tile in tiles if rng.random() < NOBODY_PLACES_RATE}
-    round_starts: dict[uuid.UUID, datetime] = {
-        game_round.snapshot_tile_id: game_round.started_at
-        for game_round in game.rounds
-        if game_round.started_at is not None
-    }
+    round_starts: dict[uuid.UUID, datetime] = round_starts_of(game)
     for player in game_players:
         frozen: GamePlayer = GamePlayer(
             user_id=None if player.account is None else player.account.id, display_name=player.name
