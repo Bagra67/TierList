@@ -81,6 +81,11 @@ def round_starts_of(game: Game) -> dict[uuid.UUID, datetime]:
     }
 
 
+def decision_seconds(round_start: datetime, dropped_at: datetime) -> float:
+    waited: timedelta = dropped_at - round_start
+    return max(0.0, waited.total_seconds())
+
+
 def _ranking_of(
     placements: list[Placement],
     tier_indexes: dict[uuid.UUID, int],
@@ -89,7 +94,7 @@ def _ranking_of(
     final_placements: dict[uuid.UUID, BoardPlacement] = {}
     round_placements: dict[uuid.UUID, BoardPlacement] = {}
     absent_tile_ids: set[uuid.UUID] = set()
-    decision_seconds: dict[uuid.UUID, float] = {}
+    seconds_per_tile: dict[uuid.UUID, float] = {}
     move_counts: dict[uuid.UUID, int] = {}
     for placement in placements:
         tile_id: uuid.UUID = placement.snapshot_tile_id
@@ -108,13 +113,12 @@ def _ranking_of(
             move_counts[tile_id] = placement.round_move_count
         round_start: datetime | None = round_starts.get(tile_id)
         if round_start is not None:
-            waited: timedelta = placement.created_at - round_start
-            decision_seconds[tile_id] = max(0.0, waited.total_seconds())
+            seconds_per_tile[tile_id] = decision_seconds(round_start, placement.created_at)
     return PlayerRanking(
         final_placements=final_placements,
         absent_tile_ids=frozenset(absent_tile_ids),
         round_placements=round_placements,
-        decision_seconds=decision_seconds,
+        decision_seconds=seconds_per_tile,
         move_counts=move_counts,
     )
 
