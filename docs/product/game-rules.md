@@ -136,7 +136,7 @@ Decided, and shown in the "Statistics" tab of the results (#133, [results guide]
 - **Changes of mind**: the round placement compared with the final one, as another tier or another order in the same tier.
 - Most **consensual** item (low spread) and most **divisive** item (high spread, e.g. as many S as D), with their vote distribution (S → D histogram).
 - Agreement between players: the most "mainstream" player (closest to the mean), the "rebel" (furthest), the two players with the closest and the most opposite tastes, in %.
-- Each player's "hot take": their item furthest from the other players, when it is a whole tier away.
+- Each player's "hot take": their item furthest from the other players, when they ranked it in another tier than the others' mean.
 - **Decision time**: the fastest and slowest player, and the item longest to decide.
 - **Hesitations**: how many times a tile is dropped again during its round; the most hesitant player and the item that made the players hesitate most.
 
