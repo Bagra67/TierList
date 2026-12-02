@@ -5,6 +5,53 @@ English | [Français](CHANGELOG.fr.md)
 All notable changes to this project are documented in this file.
 Versions follow [Semantic Versioning](https://semver.org/): see [docs/technical/releasing.md](docs/technical/releasing.md).
 
+## [1.4.0] - 2026-12-02
+
+### Features
+
+- backend: official templates owned by the site, with a lease to edit them (#506)
+- seed: official templates, one of them featured (#507)
+- frontend: create, edit, publish and feature official templates (#509)
+- frontend: feature the TierList picks on the home and the public templates (#510)
+- deploy: switch versions without closing the port (#513)
+- backend: keep public templates as favorites (#516)
+- frontend: favorite public templates and list them (#517)
+- backend: copy public templates and credit their lineage (#520)
+- frontend: copy public templates and show their lineage (#521)
+- backend: hide the name of an ancestor removed by moderation (#532)
+- backend: limit how many templates an account creates per hour (#533)
+- frontend: neutral lineage label and template creation limit error (#535)
+- backend: export the account data as a JSON file (#537)
+- frontend: download my data from the settings panel (#538)
+
+### Build & CI
+
+- run the end-to-end tests in the official Playwright image (#505)
+- start the SeaweedFS image named in compose.yaml in the end-to-end job (#512)
+- add an e2e check that sums up the three browsers (#545)
+
+### Documentation
+
+- document the official templates and the TierList picks (#511)
+- deploying without downtime (#514)
+- favorites of public templates (#518)
+- template copies and lineage (#522)
+- lineage moderation and template creation limit (#536)
+- account data export (#539)
+- link the backlog issues from the todo list (#544)
+
+### Chores
+
+- deps: bump the backend-minor-patch group in /backend with 5 updates (#499)
+- deps: bump the frontend-minor-patch group in /frontend with 13 updates (#500)
+- deps: bump chrislusf/seaweedfs from 4.53 to 4.54 (#498)
+- deps: bump react-i18next from 17.1.13 to 18.0.2 in /frontend (#501)
+- deps: bump astral-sh/setup-uv from 10.3.3 to 10.4.0 (#526)
+- deps: bump chrislusf/seaweedfs from 4.54 to 4.55 (#525)
+- deps: bump the frontend-minor-patch group in /frontend with 13 updates (#528)
+- deps: bump the backend-minor-patch group in /backend with 2 updates (#527)
+- deps-dev: bump @testing-library/jest-dom from 7.0.1 to 8.0.0 in /frontend (#529)
+
 ## [1.3.0] - 2026-11-20
 
 ### Features
