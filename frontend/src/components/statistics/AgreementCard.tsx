@@ -31,17 +31,6 @@ export function AgreementCard({ data }: { data: StatisticsData }) {
       </StatisticsCard>
     );
   }
-  if (most_opposite_pair === null) {
-    return (
-      <StatisticsCard title={t('results.stats.agreement.title')}>
-        <ul className="flex flex-col gap-3">
-          <StatisticsRow label={t('results.stats.agreement.between')} value={percent(closest_pair)}>
-            {pairNames(closest_pair)}
-          </StatisticsRow>
-        </ul>
-      </StatisticsCard>
-    );
-  }
   return (
     <StatisticsCard title={t('results.stats.agreement.title')}>
       <ul className="flex flex-col gap-3">
@@ -55,15 +44,24 @@ export function AgreementCard({ data }: { data: StatisticsData }) {
             {data.playerNameById.get(rebel_player_id)}
           </StatisticsRow>
         )}
-        <StatisticsRow label={t('results.stats.agreement.closest')} value={percent(closest_pair)}>
+        <StatisticsRow
+          label={
+            most_opposite_pair === null
+              ? t('results.stats.agreement.between')
+              : t('results.stats.agreement.closest')
+          }
+          value={percent(closest_pair)}
+        >
           {pairNames(closest_pair)}
         </StatisticsRow>
-        <StatisticsRow
-          label={t('results.stats.agreement.opposite')}
-          value={percent(most_opposite_pair)}
-        >
-          {pairNames(most_opposite_pair)}
-        </StatisticsRow>
+        {most_opposite_pair !== null && (
+          <StatisticsRow
+            label={t('results.stats.agreement.opposite')}
+            value={percent(most_opposite_pair)}
+          >
+            {pairNames(most_opposite_pair)}
+          </StatisticsRow>
+        )}
       </ul>
     </StatisticsCard>
   );

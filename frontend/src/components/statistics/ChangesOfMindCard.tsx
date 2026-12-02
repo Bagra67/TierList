@@ -1,13 +1,12 @@
-import { Trans, type UseTranslationResponse, useTranslation } from 'react-i18next';
+import { type UseTranslationResponse, useTranslation } from 'react-i18next';
 
 import type { ChangeOfMind, PlayerResults } from '../../api/results';
-import type { GameTier } from '../../api/rooms';
-import { TierBadge } from '../gameBoardParts';
 import {
   StatisticsCard,
   type StatisticsData,
   StatisticsItem,
   StatisticsNote,
+  TierShift,
 } from './statisticsParts';
 
 const CHANGE_KEYS = {
@@ -58,19 +57,15 @@ export function ChangesOfMindCard({ data }: { data: StatisticsData }) {
 }
 
 function ChangeLine({ change, data }: { change: ChangeOfMind; data: StatisticsData }) {
-  const from: GameTier | undefined = data.tierById.get(change.round_tier_id);
-  const to: GameTier | undefined = data.tierById.get(change.final_tier_id);
-  if (from === undefined || to === undefined) return null;
   return (
     <li className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <StatisticsItem itemId={change.item_id} data={data} />
-      <span>
-        <Trans
-          i18nKey={CHANGE_KEYS[change.kind]}
-          values={{ from: from.name, to: to.name }}
-          components={{ from: <TierBadge tier={from} />, to: <TierBadge tier={to} /> }}
-        />
-      </span>
+      <TierShift
+        i18nKey={CHANGE_KEYS[change.kind]}
+        fromTierId={change.round_tier_id}
+        toTierId={change.final_tier_id}
+        data={data}
+      />
     </li>
   );
 }

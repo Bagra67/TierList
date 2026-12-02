@@ -1,9 +1,11 @@
 import { cn } from 'cn';
 import { type ReactNode, useId } from 'react';
+import { Trans } from 'react-i18next';
 
 import type { GameStatistics, ItemDistribution, PlayerResults } from '../../api/results';
 import type { GameTier } from '../../api/rooms';
 import { ITEM_CHIP_CLASS } from '../boardStyles';
+import { TierBadge } from '../gameBoardParts';
 import { GameItemView } from '../GameItemView';
 import { ResultItemButton } from '../ResultItemButton';
 import type { ItemSelection, ResultItem, ResultItems } from '../resultsViews';
@@ -88,5 +90,33 @@ export function StatisticsRow({ label, value, children }: StatisticsRowProps) {
         </span>
       )}
     </li>
+  );
+}
+
+type TierShiftKey =
+  | 'results.stats.hotTakes.line'
+  | 'results.stats.changes.up'
+  | 'results.stats.changes.down'
+  | 'results.stats.changes.reordered';
+
+interface TierShiftProps {
+  i18nKey: TierShiftKey;
+  fromTierId: string;
+  toTierId: string;
+  data: StatisticsData;
+}
+
+export function TierShift({ i18nKey, fromTierId, toTierId, data }: TierShiftProps) {
+  const from: GameTier | undefined = data.tierById.get(fromTierId);
+  const to: GameTier | undefined = data.tierById.get(toTierId);
+  if (from === undefined || to === undefined) return null;
+  return (
+    <span>
+      <Trans
+        i18nKey={i18nKey}
+        values={{ from: from.name, to: to.name }}
+        components={{ from: <TierBadge tier={from} />, to: <TierBadge tier={to} /> }}
+      />
+    </span>
   );
 }

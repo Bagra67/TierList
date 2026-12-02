@@ -1124,7 +1124,7 @@ export const en: Translation = {
       },
       hotTakes: {
         title: 'Hot takes',
-        line: 'in <mine>{{mine}}</mine>, the others in <others>{{others}}</others>',
+        line: 'in <from>{{from}}</from>, the others in <to>{{to}}</to>',
         none: 'Nobody ranked an item in another tier than the others.',
       },
       speed: {

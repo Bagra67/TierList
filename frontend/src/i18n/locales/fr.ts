@@ -1138,7 +1138,7 @@ export const fr = {
       },
       hotTakes: {
         title: 'Avis tranchés',
-        line: 'en <mine>{{mine}}</mine>, les autres en <others>{{others}}</others>',
+        line: 'en <from>{{from}}</from>, les autres en <to>{{to}}</to>',
         none: "Personne n'a classé un élément dans un autre tier que les autres.",
       },
       speed: {
