@@ -247,13 +247,14 @@ def changes_of_mind_of(
 ) -> tuple[ChangeOfMind, ...]:
     changes: list[ChangeOfMind] = []
     for player_index, player in enumerate(players):
+        reordered: set[uuid.UUID] = _reordered_tile_ids(player)
         for tile_id in tile_ids:
             round_placement: BoardPlacement | None = player.round_placements.get(tile_id)
             final_placement: BoardPlacement | None = player.final_placements.get(tile_id)
             if round_placement is None or final_placement is None:
                 continue
             kind: ChangeOfMindKind | None = _change_kind(
-                player, tile_id, round_placement, final_placement
+                round_placement, final_placement, tile_id in reordered
             )
             if kind is not None:
                 changes.append(
@@ -322,32 +323,35 @@ def most_hesitated_item_of(
 
 
 def _change_kind(
-    player: PlayerRanking,
-    tile_id: uuid.UUID,
-    round_placement: BoardPlacement,
-    final_placement: BoardPlacement,
+    round_placement: BoardPlacement, final_placement: BoardPlacement, reordered: bool
 ) -> ChangeOfMindKind | None:
     if final_placement.tier_index < round_placement.tier_index:
         return ChangeOfMindKind.UP
     if final_placement.tier_index > round_placement.tier_index:
         return ChangeOfMindKind.DOWN
-    tier_index: int = round_placement.tier_index
-    stayed: set[uuid.UUID] = {
-        other_id
-        for other_id, placement in player.round_placements.items()
-        if placement.tier_index == tier_index
-        and (final := player.final_placements.get(other_id)) is not None
-        and final.tier_index == tier_index
-    }
-    round_order: list[uuid.UUID] = _ordered(player.round_placements, stayed)
-    final_order: list[uuid.UUID] = _ordered(player.final_placements, stayed)
-    if round_order.index(tile_id) != final_order.index(tile_id):
-        return ChangeOfMindKind.REORDERED
-    return None
+    return ChangeOfMindKind.REORDERED if reordered else None
+
+
+def _reordered_tile_ids(player: PlayerRanking) -> set[uuid.UUID]:
+    stayed_per_tier: dict[int, list[uuid.UUID]] = {}
+    for tile_id, round_placement in player.round_placements.items():
+        final_placement: BoardPlacement | None = player.final_placements.get(tile_id)
+        if final_placement is not None and final_placement.tier_index == round_placement.tier_index:
+            stayed_per_tier.setdefault(round_placement.tier_index, []).append(tile_id)
+    reordered: set[uuid.UUID] = set()
+    for stayed in stayed_per_tier.values():
+        round_order: list[uuid.UUID] = _ordered(player.round_placements, stayed)
+        final_ranks: dict[uuid.UUID, int] = {
+            tile_id: rank for rank, tile_id in enumerate(_ordered(player.final_placements, stayed))
+        }
+        reordered.update(
+            tile_id for rank, tile_id in enumerate(round_order) if final_ranks[tile_id] != rank
+        )
+    return reordered
 
 
 def _ordered(
-    placements: Mapping[uuid.UUID, BoardPlacement], tile_ids: set[uuid.UUID]
+    placements: Mapping[uuid.UUID, BoardPlacement], tile_ids: Sequence[uuid.UUID]
 ) -> list[uuid.UUID]:
     return sorted(tile_ids, key=lambda tile_id: placements[tile_id].position)
 
